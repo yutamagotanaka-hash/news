@@ -20,7 +20,6 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.65;
-      /* ページ全体のカーソルを常に矢印に固定（Iビーム防止） */
       cursor: default;
       user-select: none;
     }
@@ -28,7 +27,7 @@
       user-select: text;
       cursor: text;
     }
-    a, button, .clickable {
+    a, button {
       color: inherit;
       text-decoration: none;
       cursor: pointer;
@@ -101,17 +100,25 @@
     }
     .hud-btn:hover { background: #4b5563; }
 
-    /* ターゲット要素（カーソルは完全に矢印のまま・見た目も周囲と同じ） */
+    /* ターゲット要素（カーソルは完全に矢印のまま・見た目も周囲に溶け込む） */
     .mikke-target {
       cursor: default !important;
       border-radius: 2px;
       transition: background 0.2s;
     }
     .mikke-emoji-stealth {
-      font-size: 0.88em;
+      font-size: 0.85em;
       display: inline;
       vertical-align: baseline;
       letter-spacing: -1px;
+    }
+    .mikke-ruby-stealth ruby {
+      ruby-align: center;
+    }
+    .mikke-ruby-stealth rt {
+      font-size: 0.58em;
+      color: #374151;
+      font-weight: normal;
     }
     .mikke-target.found {
       background: #fef08a;
@@ -544,7 +551,7 @@
 </head>
 <body>
 
-  <!-- サイトミッケ！ お題バー -->
+  <!-- サイトミッケ！ お題バー（「別のお題」ボタン削除済み） -->
   <div class="game-hud" id="game-hud">
     <div class="game-hud-inner">
       <div class="mission-body-wrap">
@@ -555,7 +562,6 @@
         <span class="progress-pill" id="mission-progress">発見: 0 / 1</span>
         <span id="timer-display">00:00</span>
         <button class="hud-btn" onclick="showHint()">ヒント</button>
-        <button class="hud-btn" onclick="pickRandomMission()">別のお題</button>
         <button class="hud-btn" id="toggle-hud-btn" onclick="toggleHud()">お題を隠す</button>
       </div>
     </div>
@@ -566,7 +572,7 @@
     <div class="modal-card">
       <h2>🎉 ミッションクリア！</h2>
       <p id="clear-message">すべての違和感を発見しました！</p>
-      <button class="modal-btn" onclick="nextMissionFromModal()">次のランダムなお題へ挑戦！</button>
+      <button class="modal-btn" onclick="nextMissionFromModal()">次の問題へ進む</button>
     </div>
   </div>
 
@@ -634,8 +640,8 @@
 
     // ゲーム状態管理
     let currentMission = null;
+    let activeTargets = []; // 動的に生成されたターゲット配置情報
     let foundSet = new Set();
-    let totalTargets = 1;
     let startTime = Date.now();
     let timerInterval = null;
 
@@ -651,9 +657,17 @@
       return art.pages.flat().join('').length;
     }
 
-    // Ctrl+F 対策：ターゲット文字列にゼロ幅スペースを挟む
     function obfuscateText(str) {
       return str.split('').join('\u200B');
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
     }
 
     async function init() {
@@ -681,6 +695,90 @@
       btn.textContent = hud.classList.contains('minimized') ? 'お題を表示' : 'お題を隠す';
     }
 
+    // ターゲット配置を毎回ランダムに生成する
+    function setupDynamicTargets(mission) {
+      activeTargets = [];
+      const articles = newsData.articles;
+
+      if (mission.type === 'typo') {
+        const art = articles.find(a => a.id === mission.targetArticleId);
+        activeTargets.push({
+          key: 'typo-0',
+          articleId: art.id,
+          articleTitle: art.title,
+          category: art.category,
+          pageIndex: mission.targetPage,
+          originalWord: mission.originalWord,
+          typoWord: mission.typoWord,
+          hintText: mission.customHint
+        });
+      }
+      else if (mission.type === 'randomEmoji') {
+        // 全記事の中からランダムに3記事を選び、段落の途中の句読点付近にランダム挿入
+        const pickedArticles = shuffleArray(articles).slice(0, mission.count);
+        pickedArticles.forEach((art, idx) => {
+          const pIdx = Math.floor(Math.random() * art.pages.length);
+          const paraIdx = Math.floor(Math.random() * art.pages[pIdx].length);
+          const paragraph = art.pages[pIdx][paraIdx];
+          // 段落内の「、」または「。」の位置を探してランダムな1か所に挿入
+          const marks = [];
+          for (let i = 10; i < paragraph.length - 5; i++) {
+            if (paragraph[i] === '、' || paragraph[i] === '。') marks.push(i);
+          }
+          const insertPos = marks.length > 0
+            ? marks[Math.floor(Math.random() * marks.length)]
+            : Math.floor(paragraph.length / 2);
+
+          activeTargets.push({
+            key: `emoji-${idx}`,
+            articleId: art.id,
+            articleTitle: art.title,
+            category: art.category,
+            pageIndex: pIdx,
+            paraIndex: paraIdx,
+            charPos: insertPos,
+            emoji: mission.emoji
+          });
+        });
+      }
+      else if (mission.type === 'randomRuby') {
+        // 指定漢字を含む記事・段落をすべてリストアップしてランダムに1つ選出
+        const candidates = [];
+        articles.forEach(art => {
+          art.pages.forEach((pageParas, pIdx) => {
+            pageParas.forEach((para, paraIdx) => {
+              if (para.includes(mission.rubyChar)) {
+                candidates.push({ art, pIdx, paraIdx });
+              }
+            });
+          });
+        });
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        activeTargets.push({
+          key: 'ruby-0',
+          articleId: chosen.art.id,
+          articleTitle: chosen.art.title,
+          category: chosen.art.category,
+          pageIndex: chosen.pIdx,
+          paraIndex: chosen.paraIdx,
+          rubyChar: mission.rubyChar,
+          rubyText: mission.rubyText
+        });
+      }
+      else if (mission.type === 'secretAd') {
+        // 全記事の中からランダムに1記事を選んでレア広告を仕込む
+        const chosenArt = articles[Math.floor(Math.random() * articles.length)];
+        activeTargets.push({
+          key: 'secret-ad-0',
+          articleId: chosenArt.id,
+          articleTitle: chosenArt.title,
+          category: chosenArt.category,
+          pageIndex: 0,
+          adData: mission.adData
+        });
+      }
+    }
+
     function pickRandomMission() {
       const missions = newsData.missions;
       let next = missions[Math.floor(Math.random() * missions.length)];
@@ -690,17 +788,13 @@
       currentMission = next;
       foundSet.clear();
 
-      if (currentMission.type === 'emoji') {
-        totalTargets = currentMission.placements.length;
-      } else {
-        totalTargets = 1;
-      }
+      setupDynamicTargets(currentMission);
 
       document.getElementById('mission-title').textContent = currentMission.title;
       updateProgressHUD();
 
-      // お題切替時に上部バナー広告もランダムに変化させる
       renderTopBannerAd();
+      renderSidebarAds();
 
       startTime = Date.now();
       clearInterval(timerInterval);
@@ -718,12 +812,33 @@
     }
 
     function updateProgressHUD() {
-      document.getElementById('mission-progress').textContent = `発見: ${foundSet.size} / ${totalTargets}`;
+      document.getElementById('mission-progress').textContent = `発見: ${foundSet.size} / ${activeTargets.length}`;
     }
 
+    // 動的ヒント生成（まだ見つけていないターゲットの場所を的確に案内）
     function showHint() {
-      if (!currentMission) return;
-      alert(`【ヒント】\n${currentMission.hint}`);
+      if (!currentMission || activeTargets.length === 0) return;
+
+      const remaining = activeTargets.filter(t => !foundSet.has(t.key));
+      if (remaining.length === 0) {
+        alert('すでにすべて発見しています！');
+        return;
+      }
+
+      const target = remaining[0];
+      if (target.hintText) {
+        alert(`【ヒント】\n${target.hintText}`);
+        return;
+      }
+
+      const shortTitle = target.articleTitle.slice(0, 16) + '…';
+      if (currentMission.type === 'randomEmoji') {
+        alert(`【ヒント（残り${remaining.length}個）】\n「${target.category}」カテゴリの記事『${shortTitle}』（${target.pageIndex + 1}ページ目）の文章の中に1つ隠れているよ！`);
+      } else if (currentMission.type === 'randomRuby') {
+        alert(`【ヒント】\n「${target.category}」カテゴリの記事『${shortTitle}』（${target.pageIndex + 1}ページ目）にある「${target.rubyChar}」という字にルビが振られているよ！`);
+      } else if (currentMission.type === 'secretAd') {
+        alert(`【ヒント】\n「${target.category}」カテゴリの記事『${shortTitle}』を開いて、記事の一番下を見てみよう！`);
+      }
     }
 
     function foundTarget(targetKey) {
@@ -734,7 +849,7 @@
       const el = document.querySelector(`[data-target-key="${targetKey}"]`);
       if (el) el.classList.add('found');
 
-      if (foundSet.size >= totalTargets) {
+      if (foundSet.size >= activeTargets.length) {
         clearInterval(timerInterval);
         const timeText = document.getElementById('timer-display').textContent;
         setTimeout(() => {
@@ -750,36 +865,38 @@
       pickRandomMission();
     }
 
-    // お題に応じて記事本文HTMLに仕掛けを注入する
+    // 記事本文HTMLにターゲット（誤字・絵文字・ルビ）を注入する
     function injectMissionIntoParagraphs(articleId, pageIndex, paragraphs) {
-      return paragraphs.map((text) => {
+      return paragraphs.map((text, paraIdx) => {
         let html = text;
 
-        // 1. 誤字ミッションの注入
-        if (currentMission && currentMission.type === 'typo' &&
-            currentMission.targetArticleId === articleId &&
-            currentMission.targetPage === pageIndex) {
-          const key = 'typo-0';
-          const isFound = foundSet.has(key) ? 'found' : '';
-          html = html.replace(
-            currentMission.originalWord,
-            `<span class="mikke-target ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')">${obfuscateText(currentMission.typoWord)}</span>`
-          );
-        }
+        activeTargets.forEach(t => {
+          if (t.articleId !== articleId || t.pageIndex !== pageIndex) return;
+          const isFound = foundSet.has(t.key) ? 'found' : '';
 
-        // 2. 絵文字ミッションの注入（文章に自然に溶け込むサイズ・配置）
-        if (currentMission && currentMission.type === 'emoji') {
-          currentMission.placements.forEach((pl, idx) => {
-            if (pl.articleId === articleId && pl.page === pageIndex && html.includes(pl.afterWord)) {
-              const key = `emoji-${idx}`;
-              const isFound = foundSet.has(key) ? 'found' : '';
-              html = html.replace(
-                pl.afterWord,
-                `${pl.afterWord}<span class="mikke-target mikke-emoji-stealth ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')">${currentMission.emoji}</span>`
-              );
-            }
-          });
-        }
+          // 1. 誤字
+          if (currentMission.type === 'typo' && html.includes(t.originalWord)) {
+            html = html.replace(
+              t.originalWord,
+              `<span class="mikke-target ${isFound}" data-target-key="${t.key}" onclick="foundTarget('${t.key}')">${obfuscateText(t.typoWord)}</span>`
+            );
+          }
+
+          // 2. ランダム位置の絵文字
+          if (currentMission.type === 'randomEmoji' && t.paraIndex === paraIdx) {
+            const before = html.slice(0, t.charPos);
+            const after = html.slice(t.charPos);
+            html = `${before}<span class="mikke-target mikke-emoji-stealth ${isFound}" data-target-key="${t.key}" onclick="foundTarget('${t.key}')">${t.emoji}</span>${after}`;
+          }
+
+          // 3. 1文字（1語）だけルビが振ってある問題
+          if (currentMission.type === 'randomRuby' && t.paraIndex === paraIdx && html.includes(t.rubyChar)) {
+            html = html.replace(
+              t.rubyChar,
+              `<span class="mikke-target mikke-ruby-stealth ${isFound}" data-target-key="${t.key}" onclick="foundTarget('${t.key}')"><ruby>${t.rubyChar}<rt>${t.rubyText}</rt></ruby></span>`
+            );
+          }
+        });
 
         return `<p>${html}</p>`;
       }).join('');
@@ -800,6 +917,20 @@
       `;
     }
 
+    function renderSidebarAds() {
+      // サイドバー広告8種類からランダムに4つ表示
+      const picked = shuffleArray(newsData.ads.sidebar).slice(0, 4);
+      const sideAdsHtml = picked.map((ad, idx) => `
+        <div class="side-ad-card">
+          <span class="ad-tag" style="background:#94a3b8; color:#fff;">SPONSORED</span>
+          ${ad.image ? `<img src="${ad.image}" onerror="this.src=getFallbackImg('AD SPONSOR #${idx + 1}')" alt="広告">` : ''}
+          <h4>${ad.title}</h4>
+          <span>提供：${ad.sponsor}</span>
+        </div>
+      `).join('');
+      document.getElementById('sidebar-ads').innerHTML = sideAdsHtml;
+    }
+
     function renderHeaderAndAds() {
       document.getElementById('site-title').textContent = newsData.siteInfo.name;
       document.getElementById('site-subtitle').textContent = newsData.siteInfo.subName;
@@ -807,16 +938,7 @@
       document.getElementById('breaking-news').textContent = newsData.breakingNews;
 
       renderTopBannerAd();
-
-      const sideAdsHtml = newsData.ads.sidebar.map((ad, idx) => `
-        <div class="side-ad-card">
-          <span class="ad-tag" style="background:#94a3b8; color:#fff;">SPONSORED</span>
-          ${ad.image ? `<img src="${ad.image}" onerror="this.src=getFallbackImg('AD BANNER #${idx + 1}')" alt="広告">` : ''}
-          <h4>${ad.title}</h4>
-          <span>提供：${ad.sponsor}</span>
-        </div>
-      `).join('');
-      document.getElementById('sidebar-ads').innerHTML = sideAdsHtml;
+      renderSidebarAds();
     }
 
     function renderRanking() {
@@ -865,7 +987,7 @@
         `;
       }
 
-      const infeeds = newsData.ads.inFeeds;
+      const infeeds = shuffleArray(newsData.ads.inFeeds);
       let listItemsHtml = '';
       filtered.forEach((art, idx) => {
         const pageCount = art.pages.length;
@@ -886,9 +1008,9 @@
             </div>
           </div>
         `;
-        // 4件ごとに異なるインフィード広告を挿入
-        if ((idx + 1) % 4 === 0) {
-          const ad = infeeds[Math.floor(idx / 4) % infeeds.length];
+        // 5件ごとにランダム順のインフィード広告を挿入
+        if ((idx + 1) % 5 === 0) {
+          const ad = infeeds[Math.floor(idx / 5) % infeeds.length];
           listItemsHtml += `
             <div class="infeed-ad">
               <span class="pr-badge">PR</span><span style="font-size:11px; color:#64748b;">${ad.sponsor}</span>
@@ -921,17 +1043,27 @@
 
       const paragraphsHtml = injectMissionIntoParagraphs(art.id, safePage, art.pages[safePage]);
 
-      // レア広告ミッションの対象記事なら記事下に広告を出現させる（カーソルは矢印のまま）
-      let secretAdHtml = '';
-      if (currentMission && currentMission.type === 'secretAd' && currentMission.targetArticleId === art.id) {
-        const ad = currentMission.adData;
-        const key = 'secret-ad-0';
-        const isFound = foundSet.has(key) ? 'found' : '';
-        secretAdHtml = `
-          <div class="infeed-ad mikke-target ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')" style="margin-top:24px;">
+      // 通常の記事下広告 or レア広告ミッションの対象広告を表示
+      let bottomAdHtml = '';
+      const secretTarget = activeTargets.find(t => currentMission.type === 'secretAd' && t.articleId === art.id);
+      if (secretTarget) {
+        const ad = secretTarget.adData;
+        const isFound = foundSet.has(secretTarget.key) ? 'found' : '';
+        bottomAdHtml = `
+          <div class="infeed-ad mikke-target ${isFound}" data-target-key="${secretTarget.key}" onclick="foundTarget('${secretTarget.key}')" style="margin-top:24px;">
             <span class="pr-badge">PR</span><span style="font-size:11px; color:#64748b;">${ad.sponsor}</span>
             <h4>${ad.title}</h4>
             <p>${ad.description}</p>
+          </div>
+        `;
+      } else {
+        // ダミーの通常記事下広告（クリックしてもクリアにならない通常の広告）
+        const normalAd = newsData.ads.inFeeds[Math.floor(Math.random() * newsData.ads.inFeeds.length)];
+        bottomAdHtml = `
+          <div class="infeed-ad" style="margin-top:24px;">
+            <span class="pr-badge">PR</span><span style="font-size:11px; color:#64748b;">${normalAd.sponsor}</span>
+            <h4>${normalAd.title}</h4>
+            <p>${normalAd.description}</p>
           </div>
         `;
       }
@@ -971,7 +1103,7 @@
             </div>
           ` : '<div style="margin-top:20px;"></div>'}
           <div class="detail-body">${paragraphsHtml}</div>
-          ${secretAdHtml}
+          ${bottomAdHtml}
           ${paginationHtml}
         </article>
       `;
