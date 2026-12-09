@@ -65,10 +65,22 @@
       font-size: 12px;
       padding: 3px 8px;
       border-radius: 3px;
-      margin-right: 8px;
+      margin-right: 6px;
       letter-spacing: 0.5px;
       display: inline-block;
     }
+    .diff-badge {
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 7px;
+      border-radius: 3px;
+      margin-right: 8px;
+      display: inline-block;
+    }
+    .diff-badge.easy { background: #10b981; color: #fff; }
+    .diff-badge.normal { background: #3b82f6; color: #fff; }
+    .diff-badge.hard { background: #ef4444; color: #fff; }
+
     .mission-text {
       font-size: 14px;
       font-weight: bold;
@@ -98,9 +110,14 @@
       font-size: 12px;
       cursor: pointer;
     }
-    .hud-btn:hover { background: #4b5563; }
+    .hud-btn:hover:not(:disabled) { background: #4b5563; }
+    .hud-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      color: #9ca3af;
+    }
 
-    /* ターゲット要素（カーソルは完全に矢印のまま・見た目も周囲に溶け込む） */
+    /* ターゲット要素（カーソルは矢印のまま） */
     .mikke-target {
       cursor: default !important;
       border-radius: 2px;
@@ -128,11 +145,11 @@
       border: 2px solid #ef4444;
     }
 
-    /* クリアモーダル */
+    /* モーダル共通（難易度選択・クリア画面） */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.72);
+      background: rgba(9, 21, 36, 0.85);
       display: none;
       align-items: center;
       justify-content: center;
@@ -142,16 +159,58 @@
     .modal-overlay.show { display: flex; }
     .modal-card {
       background: #fff;
-      max-width: 460px;
+      max-width: 500px;
       width: 100%;
       border-radius: 8px;
       padding: 28px;
       text-align: center;
-      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.4);
       border-top: 6px solid #f59e0b;
     }
-    .modal-card h2 { font-size: 24px; color: #111827; margin-bottom: 10px; }
+    .modal-card h2 { font-size: 24px; color: #111827; margin-bottom: 8px; }
     .modal-card p { font-size: 14px; color: #4b5563; margin-bottom: 20px; line-height: 1.6; }
+
+    .diff-select-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+    .diff-option-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 6px;
+      border: 2px solid #e5e7eb;
+      background: #f9fafb;
+      transition: all 0.15s;
+      cursor: pointer;
+    }
+    .diff-option-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+    .diff-option-btn.easy:hover { border-color: #10b981; background: #ecfdf5; }
+    .diff-option-btn.normal:hover { border-color: #3b82f6; background: #eff6ff; }
+    .diff-option-btn.hard:hover { border-color: #ef4444; background: #fef2f2; }
+
+    .diff-option-title {
+      font-size: 16px;
+      font-weight: 900;
+      display: block;
+      margin-bottom: 2px;
+    }
+    .diff-option-btn.easy .diff-option-title { color: #059669; }
+    .diff-option-btn.normal .diff-option-title { color: #2563eb; }
+    .diff-option-btn.hard .diff-option-title { color: #dc2626; }
+    .diff-option-desc {
+      font-size: 12px;
+      color: #4b5563;
+      display: block;
+    }
+
     .modal-btn {
       background: #f59e0b;
       color: #111827;
@@ -161,8 +220,17 @@
       font-weight: bold;
       border-radius: 5px;
       cursor: pointer;
+      margin: 4px;
     }
     .modal-btn:hover { background: #d97706; color: #fff; }
+    .modal-btn.secondary {
+      background: #e5e7eb;
+      color: #1f2937;
+    }
+    .modal-btn.secondary:hover {
+      background: #d1d5db;
+      color: #111827;
+    }
 
     /* =========================================
        ニュースサイト本体スタイル
@@ -551,17 +619,50 @@
 </head>
 <body>
 
-  <!-- サイトミッケ！ お題バー（「別のお題」ボタン削除済み） -->
+  <!-- サイトミッケ！ 難易度選択モーダル（起動時に表示） -->
+  <div class="modal-overlay show" id="difficulty-modal">
+    <div class="modal-card">
+      <h2>🔍 サイトミッケ！</h2>
+      <p>ニュースサイト全48記事の中に隠された「違和感」を探し出そう！<br>まずは難易度を選択してください。</p>
+      <div class="diff-select-grid">
+        <button class="diff-option-btn easy" onclick="startGameWithDifficulty('easy')">
+          <div>
+            <span class="diff-option-title">かんたん</span>
+            <span class="diff-option-desc">ヒントで「ジャンル名」または「記事の順番」のどちらかを教えてくれます</span>
+          </div>
+          <span>▶</span>
+        </button>
+        <button class="diff-option-btn normal" onclick="startGameWithDifficulty('normal')">
+          <div>
+            <span class="diff-option-title">ふつう</span>
+            <span class="diff-option-desc">ヒントは「記事のテーマに関する抽象キーワード」などの控えめな内容になります</span>
+          </div>
+          <span>▶</span>
+        </button>
+        <button class="diff-option-btn hard" onclick="startGameWithDifficulty('hard')">
+          <div>
+            <span class="diff-option-title">むずかしい</span>
+            <span class="diff-option-desc">ヒント完全なし！自分の観察眼だけで全48記事から探し出そう</span>
+          </div>
+          <span>▶</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- サイトミッケ！ お題バー -->
   <div class="game-hud" id="game-hud">
     <div class="game-hud-inner">
       <div class="mission-body-wrap">
         <span class="game-title-badge">サイトミッケ！</span>
-        <span class="mission-text" id="mission-title">お題を読み込み中...</span>
+        <span class="diff-badge normal" id="diff-badge">ふつう</span>
+        <span class="mission-text" id="mission-title">難易度を選択してください</span>
       </div>
       <div class="mission-status">
         <span class="progress-pill" id="mission-progress">発見: 0 / 1</span>
         <span id="timer-display">00:00</span>
-        <button class="hud-btn" onclick="showHint()">ヒント</button>
+        <button class="hud-btn" id="hint-btn" onclick="showHint()">ヒント</button>
+        <button class="hud-btn" onclick="openDifficultyModal()">難易度変更</button>
         <button class="hud-btn" id="toggle-hud-btn" onclick="toggleHud()">お題を隠す</button>
       </div>
     </div>
@@ -572,7 +673,10 @@
     <div class="modal-card">
       <h2>🎉 ミッションクリア！</h2>
       <p id="clear-message">すべての違和感を発見しました！</p>
-      <button class="modal-btn" onclick="nextMissionFromModal()">次の問題へ進む</button>
+      <div>
+        <button class="modal-btn" onclick="nextMissionSameDifficulty()">同じ難易度で次の問題へ</button>
+        <button class="modal-btn secondary" onclick="openDifficultyModalFromClear()">難易度を選び直す</button>
+      </div>
     </div>
   </div>
 
@@ -639,8 +743,9 @@
     let searchQuery = '';
 
     // ゲーム状態管理
+    let currentDifficulty = 'normal'; // 'easy' | 'normal' | 'hard'
     let currentMission = null;
-    let activeTargets = []; // 動的に生成されたターゲット配置情報
+    let activeTargets = [];
     let foundSet = new Set();
     let startTime = Date.now();
     let timerInterval = null;
@@ -677,7 +782,7 @@
         newsData = await res.json();
         renderHeaderAndAds();
         renderRanking();
-        pickRandomMission();
+        renderArticleList();
       } catch (err) {
         document.getElementById('main-content').innerHTML = `
           <div class="section-card">
@@ -688,6 +793,46 @@
       }
     }
 
+    function openDifficultyModal() {
+      clearInterval(timerInterval);
+      document.getElementById('difficulty-modal').classList.add('show');
+    }
+
+    function openDifficultyModalFromClear() {
+      document.getElementById('clear-modal').classList.remove('show');
+      openDifficultyModal();
+    }
+
+    function startGameWithDifficulty(diff) {
+      currentDifficulty = diff;
+      document.getElementById('difficulty-modal').classList.remove('show');
+
+      const badge = document.getElementById('diff-badge');
+      const hintBtn = document.getElementById('hint-btn');
+      badge.className = `diff-badge ${diff}`;
+
+      if (diff === 'easy') {
+        badge.textContent = 'かんたん';
+        hintBtn.disabled = false;
+        hintBtn.textContent = 'ヒント';
+      } else if (diff === 'normal') {
+        badge.textContent = 'ふつう';
+        hintBtn.disabled = false;
+        hintBtn.textContent = 'ヒント';
+      } else {
+        badge.textContent = 'むずかしい';
+        hintBtn.disabled = true;
+        hintBtn.textContent = 'ヒント無し';
+      }
+
+      pickRandomMission();
+    }
+
+    function nextMissionSameDifficulty() {
+      document.getElementById('clear-modal').classList.remove('show');
+      pickRandomMission();
+    }
+
     function toggleHud() {
       const hud = document.getElementById('game-hud');
       const btn = document.getElementById('toggle-hud-btn');
@@ -695,32 +840,58 @@
       btn.textContent = hud.classList.contains('minimized') ? 'お題を表示' : 'お題を隠す';
     }
 
-    // ターゲット配置を毎回ランダムに生成する
+    // 記事の「カテゴリ内の順番」と「全体一覧での順番」を計算
+    function getArticleOrderInfo(articleId) {
+      const all = newsData.articles;
+      const globalIndex = all.findIndex(a => a.id === articleId) + 1;
+      const art = all[globalIndex - 1];
+      const catArticles = all.filter(a => a.category === art.category);
+      const catIndex = catArticles.findIndex(a => a.id === articleId) + 1;
+      return { globalIndex, catIndex, category: art.category, title: art.title };
+    }
+
+    // 記事タイトルや本文から「ふつう」用の抽象的なテーマ連想ワードを抽出
+    function getAbstractThemeClue(art) {
+      const text = art.title + art.summary;
+      const themes = [
+        { keys: ['量子', 'AI', '暗号', 'ツイン', 'イヤホン', 'ロボット', 'ゲーム', 'ブラウザ'], clue: 'デジタル技術やコンピュータ、最新機器がテーマの記事' },
+        { keys: ['バス', 'フェリー', '鉄道', '列車', 'マラソン', '自転車'], clue: '乗り物や移動、または体を動かすことに関係する記事' },
+        { keys: ['月面', '流星', '深海', 'アリ', '街路樹', '発芽', '生きもの', '微生物'], clue: '宇宙や自然、生きもの・植物の不思議に迫る記事' },
+        { keys: ['投資', '百貨店', 'スタートアップ', '週休', 'リユース', '農業'], clue: 'お金・ビジネス・働き方や暮らしの経済に関する記事' },
+        { keys: ['野球', '水泳', 'バスケット', 'eスポーツ', '姿勢', '呼吸'], clue: '競技やトレーニング、身体のパフォーマンスに関する記事' },
+        { keys: ['読書', 'ピアノ', 'アニメ', 'ライブ', 'ボードゲーム', 'クイズ', 'ZINE', '方言', '哲学', 'サードプレイス', '発酵'], clue: '文化・娯楽・言葉や人々のつながりに関する記事' },
+        { keys: ['防災', '図書館', '小中学校', 'サミット', '砂漠', '遺跡', '棚田'], clue: '社会や教育、世界の環境・地域づくりに関する記事' }
+      ];
+      for (const t of themes) {
+        if (t.keys.some(k => text.includes(k))) return t.clue;
+      }
+      return '日々の暮らしや社会の変化を取り上げた記事';
+    }
+
     function setupDynamicTargets(mission) {
       activeTargets = [];
       const articles = newsData.articles;
 
       if (mission.type === 'typo') {
         const art = articles.find(a => a.id === mission.targetArticleId);
+        // かんたん用ヒントは「カテゴリ名のみ」か「何番目の記事か（カテゴリ伏せ）」のどちらかをランダム固定
+        const easyMode = Math.random() < 0.5 ? 'categoryOnly' : 'orderOnly';
         activeTargets.push({
           key: 'typo-0',
           articleId: art.id,
-          articleTitle: art.title,
-          category: art.category,
+          articleObj: art,
           pageIndex: mission.targetPage,
           originalWord: mission.originalWord,
           typoWord: mission.typoWord,
-          hintText: mission.customHint
+          easyMode
         });
       }
       else if (mission.type === 'randomEmoji') {
-        // 全記事の中からランダムに3記事を選び、段落の途中の句読点付近にランダム挿入
         const pickedArticles = shuffleArray(articles).slice(0, mission.count);
         pickedArticles.forEach((art, idx) => {
           const pIdx = Math.floor(Math.random() * art.pages.length);
           const paraIdx = Math.floor(Math.random() * art.pages[pIdx].length);
           const paragraph = art.pages[pIdx][paraIdx];
-          // 段落内の「、」または「。」の位置を探してランダムな1か所に挿入
           const marks = [];
           for (let i = 10; i < paragraph.length - 5; i++) {
             if (paragraph[i] === '、' || paragraph[i] === '。') marks.push(i);
@@ -729,20 +900,20 @@
             ? marks[Math.floor(Math.random() * marks.length)]
             : Math.floor(paragraph.length / 2);
 
+          const easyMode = Math.random() < 0.5 ? 'categoryOnly' : 'orderOnly';
           activeTargets.push({
             key: `emoji-${idx}`,
             articleId: art.id,
-            articleTitle: art.title,
-            category: art.category,
+            articleObj: art,
             pageIndex: pIdx,
             paraIndex: paraIdx,
             charPos: insertPos,
-            emoji: mission.emoji
+            emoji: mission.emoji,
+            easyMode
           });
         });
       }
       else if (mission.type === 'randomRuby') {
-        // 指定漢字を含む記事・段落をすべてリストアップしてランダムに1つ選出
         const candidates = [];
         articles.forEach(art => {
           art.pages.forEach((pageParas, pIdx) => {
@@ -754,27 +925,28 @@
           });
         });
         const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        const easyMode = Math.random() < 0.5 ? 'categoryOnly' : 'orderOnly';
         activeTargets.push({
           key: 'ruby-0',
           articleId: chosen.art.id,
-          articleTitle: chosen.art.title,
-          category: chosen.art.category,
+          articleObj: chosen.art,
           pageIndex: chosen.pIdx,
           paraIndex: chosen.paraIdx,
           rubyChar: mission.rubyChar,
-          rubyText: mission.rubyText
+          rubyText: mission.rubyText,
+          easyMode
         });
       }
       else if (mission.type === 'secretAd') {
-        // 全記事の中からランダムに1記事を選んでレア広告を仕込む
         const chosenArt = articles[Math.floor(Math.random() * articles.length)];
+        const easyMode = Math.random() < 0.5 ? 'categoryOnly' : 'orderOnly';
         activeTargets.push({
           key: 'secret-ad-0',
           articleId: chosenArt.id,
-          articleTitle: chosenArt.title,
-          category: chosenArt.category,
+          articleObj: chosenArt,
           pageIndex: 0,
-          adData: mission.adData
+          adData: mission.adData,
+          easyMode
         });
       }
     }
@@ -815,8 +987,9 @@
       document.getElementById('mission-progress').textContent = `発見: ${foundSet.size} / ${activeTargets.length}`;
     }
 
-    // 動的ヒント生成（まだ見つけていないターゲットの場所を的確に案内）
+    // 難易度に応じたヒント表示
     function showHint() {
+      if (currentDifficulty === 'hard') return;
       if (!currentMission || activeTargets.length === 0) return;
 
       const remaining = activeTargets.filter(t => !foundSet.has(t.key));
@@ -826,18 +999,34 @@
       }
 
       const target = remaining[0];
-      if (target.hintText) {
-        alert(`【ヒント】\n${target.hintText}`);
+      const info = getArticleOrderInfo(target.articleId);
+
+      // 【かんたん】：「カテゴリ名だけ教える」か「カテゴリは伏せて何個目の記事か教える」のどちらか一方
+      if (currentDifficulty === 'easy') {
+        if (target.easyMode === 'categoryOnly') {
+          alert(`【ヒント（かんたん）】\n探しているターゲットは『${info.category}』カテゴリのどこかの記事に隠れているよ！`);
+        } else {
+          alert(`【ヒント（かんたん）】\nジャンルは内緒だけど…「トップ（全記事一覧）」の上から数えて【 ${info.globalIndex}番目 】の記事に隠れているよ！\n（※各ジャンル別一覧で見た場合は上から ${info.catIndex}番目 の記事です）`);
+        }
         return;
       }
 
-      const shortTitle = target.articleTitle.slice(0, 16) + '…';
-      if (currentMission.type === 'randomEmoji') {
-        alert(`【ヒント（残り${remaining.length}個）】\n「${target.category}」カテゴリの記事『${shortTitle}』（${target.pageIndex + 1}ページ目）の文章の中に1つ隠れているよ！`);
-      } else if (currentMission.type === 'randomRuby') {
-        alert(`【ヒント】\n「${target.category}」カテゴリの記事『${shortTitle}』（${target.pageIndex + 1}ページ目）にある「${target.rubyChar}」という字にルビが振られているよ！`);
-      } else if (currentMission.type === 'secretAd') {
-        alert(`【ヒント】\n「${target.category}」カテゴリの記事『${shortTitle}』を開いて、記事の一番下を見てみよう！`);
+      // 【ふつう】：カテゴリ名や記事番号は教えず、抽象的なテーマ手がかり・ページ情報のみ
+      if (currentDifficulty === 'normal') {
+        const themeClue = getAbstractThemeClue(target.articleObj);
+        const pageClue = target.articleObj.pages.length > 1
+          ? `（その記事の ${target.pageIndex + 1}ページ目 にあるよ）`
+          : '（1ページ完結の記事だよ）';
+
+        if (currentMission.type === 'typo') {
+          alert(`【ヒント（ふつう）】\n『${themeClue}』の中にある「${target.originalWord}」という言葉をよく見てみよう！${pageClue}`);
+        } else if (currentMission.type === 'randomRuby') {
+          alert(`【ヒント（ふつう）】\n『${themeClue}』の中の「${target.rubyChar}」という漢字にルビが振られているよ！${pageClue}`);
+        } else if (currentMission.type === 'randomEmoji') {
+          alert(`【ヒント（ふつう / 残り${remaining.length}個）】\n次の1つは『${themeClue}』の文章の途中に紛れ込んでいるよ！${pageClue}`);
+        } else if (currentMission.type === 'secretAd') {
+          alert(`【ヒント（ふつう）】\n『${themeClue}』を開いて、記事の下にあるPR枠をチェックしてみよう！`);
+        }
       }
     }
 
@@ -852,20 +1041,15 @@
       if (foundSet.size >= activeTargets.length) {
         clearInterval(timerInterval);
         const timeText = document.getElementById('timer-display').textContent;
+        const diffName = currentDifficulty === 'easy' ? 'かんたん' : currentDifficulty === 'normal' ? 'ふつう' : 'むずかしい';
         setTimeout(() => {
           document.getElementById('clear-message').textContent =
-            `クリアタイム：${timeText} で「${currentMission.title}」を達成しました！`;
+            `難易度【${diffName}】・クリアタイム【${timeText}】で「${currentMission.title}」を達成しました！`;
           document.getElementById('clear-modal').classList.add('show');
         }, 300);
       }
     }
 
-    function nextMissionFromModal() {
-      document.getElementById('clear-modal').classList.remove('show');
-      pickRandomMission();
-    }
-
-    // 記事本文HTMLにターゲット（誤字・絵文字・ルビ）を注入する
     function injectMissionIntoParagraphs(articleId, pageIndex, paragraphs) {
       return paragraphs.map((text, paraIdx) => {
         let html = text;
@@ -874,7 +1058,6 @@
           if (t.articleId !== articleId || t.pageIndex !== pageIndex) return;
           const isFound = foundSet.has(t.key) ? 'found' : '';
 
-          // 1. 誤字
           if (currentMission.type === 'typo' && html.includes(t.originalWord)) {
             html = html.replace(
               t.originalWord,
@@ -882,14 +1065,12 @@
             );
           }
 
-          // 2. ランダム位置の絵文字
           if (currentMission.type === 'randomEmoji' && t.paraIndex === paraIdx) {
             const before = html.slice(0, t.charPos);
             const after = html.slice(t.charPos);
             html = `${before}<span class="mikke-target mikke-emoji-stealth ${isFound}" data-target-key="${t.key}" onclick="foundTarget('${t.key}')">${t.emoji}</span>${after}`;
           }
 
-          // 3. 1文字（1語）だけルビが振ってある問題
           if (currentMission.type === 'randomRuby' && t.paraIndex === paraIdx && html.includes(t.rubyChar)) {
             html = html.replace(
               t.rubyChar,
@@ -918,7 +1099,6 @@
     }
 
     function renderSidebarAds() {
-      // サイドバー広告8種類からランダムに4つ表示
       const picked = shuffleArray(newsData.ads.sidebar).slice(0, 4);
       const sideAdsHtml = picked.map((ad, idx) => `
         <div class="side-ad-card">
@@ -1008,7 +1188,6 @@
             </div>
           </div>
         `;
-        // 5件ごとにランダム順のインフィード広告を挿入
         if ((idx + 1) % 5 === 0) {
           const ad = infeeds[Math.floor(idx / 5) % infeeds.length];
           listItemsHtml += `
@@ -1043,9 +1222,8 @@
 
       const paragraphsHtml = injectMissionIntoParagraphs(art.id, safePage, art.pages[safePage]);
 
-      // 通常の記事下広告 or レア広告ミッションの対象広告を表示
       let bottomAdHtml = '';
-      const secretTarget = activeTargets.find(t => currentMission.type === 'secretAd' && t.articleId === art.id);
+      const secretTarget = activeTargets.find(t => currentMission && currentMission.type === 'secretAd' && t.articleId === art.id);
       if (secretTarget) {
         const ad = secretTarget.adData;
         const isFound = foundSet.has(secretTarget.key) ? 'found' : '';
@@ -1057,7 +1235,6 @@
           </div>
         `;
       } else {
-        // ダミーの通常記事下広告（クリックしてもクリアにならない通常の広告）
         const normalAd = newsData.ads.inFeeds[Math.floor(Math.random() * newsData.ads.inFeeds.length)];
         bottomAdHtml = `
           <div class="infeed-ad" style="margin-top:24px;">
