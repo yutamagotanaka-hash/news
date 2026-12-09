@@ -36,6 +36,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     /* ヘッダー */
@@ -222,6 +224,16 @@
       border-radius: 2px;
       margin-right: 6px;
     }
+    .page-badge {
+      display: inline-block;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 7px;
+      border-radius: 2px;
+      margin-left: 6px;
+    }
     .cat-label {
       font-size: 12px;
       font-weight: bold;
@@ -270,8 +282,8 @@
     .article-row:last-child { border-bottom: none; }
     .article-row:hover h3 { color: var(--accent); }
     .thumb {
-      width: 140px;
-      height: 94px;
+      width: 145px;
+      height: 98px;
       background: #e2e8f0;
       border-radius: 3px;
       overflow: hidden;
@@ -282,6 +294,15 @@
       font-size: 16px;
       line-height: 1.4;
       margin: 4px 0 6px;
+    }
+    .article-row-summary {
+      font-size: 13px;
+      color: #4b5563;
+      margin-bottom: 6px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     /* インフィード広告 */
@@ -321,6 +342,7 @@
       cursor: pointer;
       margin-bottom: 16px;
     }
+    .back-btn:hover { background: #d1d5db; }
     .detail-view h1 { font-size: 26px; line-height: 1.4; margin: 10px 0 14px; }
     .detail-img {
       margin: 18px 0;
@@ -332,8 +354,55 @@
     .detail-caption { font-size: 12px; color: var(--muted); padding: 8px 12px; background: #f8fafc; }
     .detail-body p {
       font-size: 16px;
-      margin-bottom: 18px;
-      line-height: 1.85;
+      margin-bottom: 20px;
+      line-height: 1.9;
+      text-align: justify;
+    }
+
+    /* 記事内ページネーション */
+    .article-pagination {
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .page-indicator {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: bold;
+    }
+    .page-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .page-btn {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: var(--primary);
+      padding: 8px 14px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .page-btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: var(--primary);
+    }
+    .page-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .page-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
 
     /* サイドバー */
@@ -428,6 +497,7 @@
       <li><button data-cat="経済">経済</button></li>
       <li><button data-cat="テクノロジー">テクノロジー</button></li>
       <li><button data-cat="科学">科学</button></li>
+      <li><button data-cat="文化・生活">文化・生活</button></li>
     </ul>
   </nav>
 
@@ -445,7 +515,7 @@
     <!-- サイドバー領域 -->
     <aside>
       <div class="section-card">
-        <div class="section-heading">アクセスランキング</div>
+        <div class="section-heading">アクセスランキング TOP10</div>
         <ol class="ranking-list" id="ranking-list"></ol>
       </div>
 
@@ -471,6 +541,11 @@
         <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#475569">${label}</text>
       </svg>`;
       return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    // 記事の総文字数を計算
+    function getTotalCharCount(art) {
+      return art.pages.flat().join('').length;
     }
 
     // JSONデータ取得
@@ -522,9 +597,9 @@
     }
 
     function renderRanking() {
-      const sorted = [...newsData.articles].sort((a, b) => b.views - a.views);
+      const sorted = [...newsData.articles].sort((a, b) => b.views - a.views).slice(0, 10);
       document.getElementById('ranking-list').innerHTML = sorted.map(art => `
-        <li onclick="openArticle('${art.id}')">${art.title}</li>
+        <li onclick="openArticle('${art.id}', 0)">${art.title}</li>
       `).join('');
     }
 
@@ -532,7 +607,8 @@
       const main = document.getElementById('main-content');
       let filtered = newsData.articles.filter(art => {
         const matchCat = currentCategory === 'ALL' || art.category === currentCategory;
-        const matchQuery = !searchQuery || art.title.includes(searchQuery) || art.summary.includes(searchQuery);
+        const fullText = art.pages.flat().join('');
+        const matchQuery = !searchQuery || art.title.includes(searchQuery) || art.summary.includes(searchQuery) || fullText.includes(searchQuery);
         return matchCat && matchQuery;
       });
 
@@ -547,8 +623,9 @@
       if (currentCategory === 'ALL' && !searchQuery) {
         const topArt = filtered.find(a => a.isTop) || filtered[0];
         filtered = filtered.filter(a => a.id !== topArt.id);
+        const topPages = topArt.pages.length;
         html += `
-          <article class="hero-article" onclick="openArticle('${topArt.id}')">
+          <article class="hero-article" onclick="openArticle('${topArt.id}', 0)">
             <div class="hero-img-wrap">
               <img src="${topArt.image}" onerror="this.src=getFallbackImg('${topArt.category} / TOP PHOTO')" alt="${topArt.title}">
             </div>
@@ -556,10 +633,11 @@
               <div>
                 ${topArt.badge ? `<span class="badge">${topArt.badge}</span>` : ''}
                 <span class="cat-label">${topArt.category}</span>
+                ${topPages > 1 ? `<span class="page-badge">全${topPages}ページ</span>` : ''}
               </div>
               <h2>${topArt.title}</h2>
               <p>${topArt.summary}</p>
-              <div class="meta">${topArt.publishedAt} 配信 | ${topArt.author}</div>
+              <div class="meta">${topArt.publishedAt} 配信 | ${topArt.author} | 約${getTotalCharCount(topArt)}字</div>
             </div>
           </article>
         `;
@@ -569,8 +647,9 @@
       const infeed = newsData.ads.inFeed;
       let listItemsHtml = '';
       filtered.forEach((art, idx) => {
+        const pageCount = art.pages.length;
         listItemsHtml += `
-          <div class="article-row" onclick="openArticle('${art.id}')">
+          <div class="article-row" onclick="openArticle('${art.id}', 0)">
             <div class="thumb">
               <img src="${art.image}" onerror="this.src=getFallbackImg('${art.category}')" alt="${art.title}">
             </div>
@@ -578,14 +657,16 @@
               <div>
                 ${art.badge ? `<span class="badge">${art.badge}</span>` : ''}
                 <span class="cat-label">${art.category}</span>
+                ${pageCount > 1 ? `<span class="page-badge">全${pageCount}ページ</span>` : ''}
               </div>
               <h3>${art.title}</h3>
-              <div class="meta">${art.publishedAt} | ${art.author}</div>
+              <div class="article-row-summary">${art.summary}</div>
+              <div class="meta">${art.publishedAt} | ${art.author} | 約${getTotalCharCount(art)}字</div>
             </div>
           </div>
         `;
-        // 2件目の後ろにインフィード広告を挿入
-        if (idx === 1) {
+        // 3件目と9件目の後ろにインフィード広告を挿入
+        if (idx === 2 || idx === 8) {
           listItemsHtml += `
             <div class="infeed-ad">
               <span class="pr-badge">PR</span><span style="font-size:11px; color:#64748b;">${infeed.sponsor}</span>
@@ -599,7 +680,7 @@
       html += `
         <section class="section-card">
           <div class="section-heading">
-            <span>${currentCategory === 'ALL' ? '最新ニュース一覧' : currentCategory + ' のニュース'}</span>
+            <span>${currentCategory === 'ALL' ? '最新ニュース一覧' : currentCategory + ' のニュース'}（全${filtered.length + (currentCategory === 'ALL' && !searchQuery ? 1 : 0)}件）</span>
           </div>
           ${listItemsHtml}
         </section>
@@ -608,27 +689,54 @@
       main.innerHTML = html;
     }
 
-    // 記事詳細表示
-    function openArticle(id) {
+    // 記事詳細表示（pageIndex: 0始まり）
+    function openArticle(id, pageIndex = 0) {
       const art = newsData.articles.find(a => a.id === id);
       if (!art) return;
+      const totalPages = art.pages.length;
+      const safePage = Math.max(0, Math.min(pageIndex, totalPages - 1));
+
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
-      const paragraphs = art.content.map(p => `<p>${p}</p>`).join('');
+      const paragraphs = art.pages[safePage].map(p => `<p>${p}</p>`).join('');
+
+      // 2ページ以上ある場合のみページネーションUIを生成
+      let paginationHtml = '';
+      if (totalPages > 1) {
+        let numBtns = '';
+        for (let i = 0; i < totalPages; i++) {
+          numBtns += `<button class="page-btn ${i === safePage ? 'active' : ''}" onclick="openArticle('${art.id}', ${i})">${i + 1}</button>`;
+        }
+        paginationHtml = `
+          <div class="article-pagination">
+            <div class="page-indicator">ページ ${safePage + 1} / ${totalPages}</div>
+            <div class="page-buttons">
+              <button class="page-btn" ${safePage === 0 ? 'disabled' : ''} onclick="openArticle('${art.id}', ${safePage - 1})">＜ 前のページ</button>
+              ${numBtns}
+              <button class="page-btn" ${safePage === totalPages - 1 ? 'disabled' : ''} onclick="openArticle('${art.id}', ${safePage + 1})">次のページ ＞</button>
+            </div>
+          </div>
+        `;
+      }
+
       document.getElementById('main-content').innerHTML = `
         <article class="detail-view">
           <button class="back-btn" onclick="renderArticleList()">← 記事一覧に戻る</button>
           <div>
             ${art.badge ? `<span class="badge">${art.badge}</span>` : ''}
             <span class="cat-label">${art.category}</span>
+            ${totalPages > 1 ? `<span class="page-badge">${safePage + 1} / ${totalPages} ページ</span>` : ''}
           </div>
           <h1>${art.title}</h1>
-          <div class="meta">${art.publishedAt} 配信 | 執筆：${art.author} | PV：${art.views.toLocaleString()}</div>
-          <div class="detail-img">
-            <img src="${art.image}" onerror="this.src=getFallbackImg('${art.category} DETAIL IMAGE')" alt="${art.title}">
-            <div class="detail-caption">${art.imageCaption}</div>
-          </div>
+          <div class="meta">${art.publishedAt} 配信 | 執筆：${art.author} | PV：${art.views.toLocaleString()} | 総文字数：${getTotalCharCount(art)}字</div>
+          ${safePage === 0 ? `
+            <div class="detail-img">
+              <img src="${art.image}" onerror="this.src=getFallbackImg('${art.category} DETAIL IMAGE')" alt="${art.title}">
+              <div class="detail-caption">${art.imageCaption}</div>
+            </div>
+          ` : '<div style="margin-top:20px;"></div>'}
           <div class="detail-body">${paragraphs}</div>
+          ${paginationHtml}
         </article>
       `;
     }
