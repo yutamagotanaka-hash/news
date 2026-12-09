@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHRONICLE DIGITAL | 総合ニュースポータル</title>
+  <style>
+    :root {
+      --primary: #0f233c;
+      --accent: #c8102e;
+      --bg: #f2f4f7;
+      --card-bg: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* トップユーティリティバー */
+    .utility-bar {
+      background: #091524;
+      color: #cbd5e1;
+      font-size: 12px;
+      padding: 6px 16px;
+    }
+    .utility-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ヘッダー */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 16px;
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .brand { cursor: pointer; }
+    .brand h1 {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      font-family: Georgia, serif;
+    }
+    .brand p { font-size: 12px; color: #94a3b8; }
+
+    /* 検索ボックス */
+    .search-box {
+      display: flex;
+      background: #fff;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .search-box input {
+      border: none;
+      padding: 8px 12px;
+      font-size: 14px;
+      width: 220px;
+      outline: none;
+    }
+    .search-box button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* ナビゲーション */
+    nav {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+    }
+    .nav-list {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      list-style: none;
+      overflow-x: auto;
+    }
+    .nav-list li button {
+      background: none;
+      border: none;
+      padding: 13px 20px;
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 3px solid transparent;
+    }
+    .nav-list li button:hover,
+    .nav-list li button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* 速報ティッカー */
+    .breaking-bar {
+      max-width: 1180px;
+      margin: 16px auto 0;
+      padding: 0 16px;
+    }
+    .breaking-inner {
+      background: #fff5f5;
+      border: 1px solid #feb2b2;
+      border-left: 5px solid var(--accent);
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #9b1c1c;
+      border-radius: 2px;
+    }
+
+    /* ヘッダー直下広告バナー */
+    .top-ad-wrap {
+      max-width: 1180px;
+      margin: 16px auto 0;
+      padding: 0 16px;
+    }
+    .ad-banner-box {
+      background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+      color: #fff;
+      border-radius: 4px;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      position: relative;
+      border: 1px solid #cbd5e1;
+    }
+    .ad-tag {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 10px;
+      background: rgba(255,255,255,0.2);
+      padding: 1px 5px;
+      border-radius: 2px;
+      color: #e2e8f0;
+    }
+    .ad-banner-content small { color: #38bdf8; font-weight: bold; display: block; font-size: 11px; }
+    .ad-banner-content strong { font-size: 16px; }
+    .ad-cta {
+      background: #f59e0b;
+      color: #111;
+      font-weight: bold;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    /* メイン2カラムレイアウト */
+    .container {
+      max-width: 1180px;
+      margin: 20px auto 40px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 2.2fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 860px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    /* トップ記事カード */
+    .hero-article {
+      background: var(--card-bg);
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      margin-bottom: 24px;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .hero-article:hover h2 { color: var(--accent); }
+    .hero-img-wrap {
+      width: 100%;
+      height: 340px;
+      background: #cbd5e1;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .hero-body { padding: 20px 24px; }
+    .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 2px;
+      margin-right: 6px;
+    }
+    .cat-label {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--primary);
+    }
+    .hero-body h2 {
+      font-size: 24px;
+      line-height: 1.35;
+      margin: 8px 0 10px;
+    }
+    .hero-body p {
+      font-size: 14px;
+      color: #4b5563;
+      margin-bottom: 12px;
+    }
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ニュース一覧リスト */
+    .section-card {
+      background: var(--card-bg);
+      border-radius: 4px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      margin-bottom: 24px;
+    }
+    .section-heading {
+      font-size: 18px;
+      font-weight: bold;
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .article-row {
+      display: flex;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .article-row:last-child { border-bottom: none; }
+    .article-row:hover h3 { color: var(--accent); }
+    .thumb {
+      width: 140px;
+      height: 94px;
+      background: #e2e8f0;
+      border-radius: 3px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .article-row-info h3 {
+      font-size: 16px;
+      line-height: 1.4;
+      margin: 4px 0 6px;
+    }
+
+    /* インフィード広告 */
+    .infeed-ad {
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      padding: 14px 16px;
+      margin: 12px 0;
+      border-radius: 4px;
+      position: relative;
+    }
+    .infeed-ad .pr-badge {
+      background: #64748b;
+      color: #fff;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 2px;
+      margin-right: 6px;
+    }
+    .infeed-ad h4 { font-size: 15px; color: #0f172a; margin: 4px 0; }
+    .infeed-ad p { font-size: 13px; color: #475569; }
+
+    /* 記事詳細ビュー */
+    .detail-view {
+      background: var(--card-bg);
+      padding: 28px;
+      border-radius: 4px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .back-btn {
+      background: #e5e7eb;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 3px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 16px;
+    }
+    .detail-view h1 { font-size: 26px; line-height: 1.4; margin: 10px 0 14px; }
+    .detail-img {
+      margin: 18px 0;
+      background: #f1f5f9;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .detail-img img { width: 100%; max-height: 420px; object-fit: cover; display: block; }
+    .detail-caption { font-size: 12px; color: var(--muted); padding: 8px 12px; background: #f8fafc; }
+    .detail-body p {
+      font-size: 16px;
+      margin-bottom: 18px;
+      line-height: 1.85;
+    }
+
+    /* サイドバー */
+    .ranking-list { list-style: none; counter-reset: rank; }
+    .ranking-list li {
+      counter-increment: rank;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .ranking-list li:hover { color: var(--accent); }
+    .ranking-list li::before {
+      content: counter(rank);
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: bold;
+      width: 22px;
+      height: 22px;
+      border-radius: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .ranking-list li:nth-child(1)::before { background: #d97706; }
+    .ranking-list li:nth-child(2)::before { background: #64748b; }
+    .ranking-list li:nth-child(3)::before { background: #b45309; }
+
+    /* サイドバー広告枠 */
+    .side-ad-card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 14px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+    .side-ad-card img {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      border-radius: 3px;
+      margin-bottom: 10px;
+      background: #e2e8f0;
+    }
+    .side-ad-card h4 { font-size: 14px; margin-bottom: 6px; }
+    .side-ad-card span { font-size: 11px; color: var(--muted); }
+
+    /* フッター */
+    footer {
+      background: var(--primary);
+      color: #94a3b8;
+      padding: 32px 16px;
+      font-size: 13px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="utility-bar">
+    <div class="utility-inner">
+      <span id="current-date">2026年12月9日（水）</span>
+      <span>東京：晴れ 14℃ / 降水確率 10% | 日経平均風指数：39,420.50 (+185.20)</span>
+    </div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand" onclick="resetHome()">
+        <h1 id="site-title">CHRONICLE DIGITAL</h1>
+        <p id="site-subtitle">クロニクル・デジタル | 総合ニュースポータル</p>
+      </div>
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="キーワード検索..." onkeyup="handleSearch(event)">
+        <button onclick="applyFilter()">検索</button>
+      </div>
+    </div>
+  </header>
+
+  <nav>
+    <ul class="nav-list" id="category-nav">
+      <li><button class="active" data-cat="ALL">トップ</button></li>
+      <li><button data-cat="国内">国内</button></li>
+      <li><button data-cat="国際">国際</button></li>
+      <li><button data-cat="経済">経済</button></li>
+      <li><button data-cat="テクノロジー">テクノロジー</button></li>
+      <li><button data-cat="科学">科学</button></li>
+    </ul>
+  </nav>
+
+  <div class="breaking-bar">
+    <div class="breaking-inner" id="breaking-news">読み込み中...</div>
+  </div>
+
+  <!-- 上部バナー広告 -->
+  <div class="top-ad-wrap" id="top-ad-container"></div>
+
+  <div class="container">
+    <!-- メインコンテンツ領域 -->
+    <main id="main-content"></main>
+
+    <!-- サイドバー領域 -->
+    <aside>
+      <div class="section-card">
+        <div class="section-heading">アクセスランキング</div>
+        <ol class="ranking-list" id="ranking-list"></ol>
+      </div>
+
+      <!-- サイドバー広告 -->
+      <div id="sidebar-ads"></div>
+    </aside>
+  </div>
+
+  <footer>
+    <p id="footer-copy">© 2026 Chronicle Digital Media Inc.</p>
+    <p style="margin-top:6px; font-size:11px;">※当サイトに掲載されている記事・企業名・広告はすべてUIデザイン・開発用のフィクションです。</p>
+  </footer>
+
+  <script>
+    let newsData = null;
+    let currentCategory = 'ALL';
+    let searchQuery = '';
+
+    // 画像読み込み失敗時のフォールバックSVG生成
+    function getFallbackImg(label) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+        <rect width="800" height="450" fill="#cbd5e1"/>
+        <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#475569">${label}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    // JSONデータ取得
+    async function init() {
+      try {
+        const res = await fetch('news.json');
+        newsData = await res.json();
+        renderHeaderAndAds();
+        renderRanking();
+        renderArticleList();
+      } catch (err) {
+        document.getElementById('main-content').innerHTML = `
+          <div class="section-card">
+            <h3>データの読み込みに失敗しました</h3>
+            <p style="margin-top:8px; font-size:14px;">ローカルファイル（file://）として直接開いている場合、ブラウザのセキュリティ制限により <code>news.json</code> が読み込めません。GitHub Pages にアップロードするか、ローカルサーバー（VS Code Live Server など）経由で開いてください。</p>
+          </div>`;
+      }
+    }
+
+    function renderHeaderAndAds() {
+      document.getElementById('site-title').textContent = newsData.siteInfo.name;
+      document.getElementById('site-subtitle').textContent = newsData.siteInfo.subName;
+      document.getElementById('footer-copy').textContent = newsData.siteInfo.copyright;
+      document.getElementById('breaking-news').textContent = newsData.breakingNews;
+
+      // 上部広告
+      const topAd = newsData.ads.headerBanner;
+      document.getElementById('top-ad-container').innerHTML = `
+        <a href="${topAd.url}" class="ad-banner-box" onclick="alert('【広告モック】${topAd.sponsor} のリンクがクリックされました'); return false;">
+          <span class="ad-tag">PR / 広告</span>
+          <div class="ad-banner-content">
+            <small>${topAd.sponsor}</small>
+            <strong>${topAd.title}</strong>
+          </div>
+          <span class="ad-cta">${topAd.cta}</span>
+        </a>
+      `;
+
+      // サイドバー広告
+      const sideAdsHtml = newsData.ads.sidebar.map(ad => `
+        <div class="side-ad-card">
+          <span class="ad-tag" style="background:#94a3b8; color:#fff;">SPONSORED</span>
+          ${ad.image ? `<img src="${ad.image}" onerror="this.src=getFallbackImg('AD BANNER (300x250)')" alt="広告">` : ''}
+          <h4><a href="${ad.url}" onclick="alert('【広告モック】${ad.sponsor}'); return false;">${ad.title}</a></h4>
+          <span>提供：${ad.sponsor}</span>
+        </div>
+      `).join('');
+      document.getElementById('sidebar-ads').innerHTML = sideAdsHtml;
+    }
+
+    function renderRanking() {
+      const sorted = [...newsData.articles].sort((a, b) => b.views - a.views);
+      document.getElementById('ranking-list').innerHTML = sorted.map(art => `
+        <li onclick="openArticle('${art.id}')">${art.title}</li>
+      `).join('');
+    }
+
+    function renderArticleList() {
+      const main = document.getElementById('main-content');
+      let filtered = newsData.articles.filter(art => {
+        const matchCat = currentCategory === 'ALL' || art.category === currentCategory;
+        const matchQuery = !searchQuery || art.title.includes(searchQuery) || art.summary.includes(searchQuery);
+        return matchCat && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        main.innerHTML = `<div class="section-card"><p>該当するニュース記事が見つかりませんでした。</p></div>`;
+        return;
+      }
+
+      let html = '';
+
+      // トップ記事（ALL表示かつ検索なしの場合のみ大きく表示）
+      if (currentCategory === 'ALL' && !searchQuery) {
+        const topArt = filtered.find(a => a.isTop) || filtered[0];
+        filtered = filtered.filter(a => a.id !== topArt.id);
+        html += `
+          <article class="hero-article" onclick="openArticle('${topArt.id}')">
+            <div class="hero-img-wrap">
+              <img src="${topArt.image}" onerror="this.src=getFallbackImg('${topArt.category} / TOP PHOTO')" alt="${topArt.title}">
+            </div>
+            <div class="hero-body">
+              <div>
+                ${topArt.badge ? `<span class="badge">${topArt.badge}</span>` : ''}
+                <span class="cat-label">${topArt.category}</span>
+              </div>
+              <h2>${topArt.title}</h2>
+              <p>${topArt.summary}</p>
+              <div class="meta">${topArt.publishedAt} 配信 | ${topArt.author}</div>
+            </div>
+          </article>
+        `;
+      }
+
+      // 記事一覧 + インフィード広告
+      const infeed = newsData.ads.inFeed;
+      let listItemsHtml = '';
+      filtered.forEach((art, idx) => {
+        listItemsHtml += `
+          <div class="article-row" onclick="openArticle('${art.id}')">
+            <div class="thumb">
+              <img src="${art.image}" onerror="this.src=getFallbackImg('${art.category}')" alt="${art.title}">
+            </div>
+            <div class="article-row-info">
+              <div>
+                ${art.badge ? `<span class="badge">${art.badge}</span>` : ''}
+                <span class="cat-label">${art.category}</span>
+              </div>
+              <h3>${art.title}</h3>
+              <div class="meta">${art.publishedAt} | ${art.author}</div>
+            </div>
+          </div>
+        `;
+        // 2件目の後ろにインフィード広告を挿入
+        if (idx === 1) {
+          listItemsHtml += `
+            <div class="infeed-ad">
+              <span class="pr-badge">PR</span><span style="font-size:11px; color:#64748b;">${infeed.sponsor}</span>
+              <h4><a href="${infeed.url}" onclick="alert('【インフィード広告】${infeed.sponsor}'); return false;">${infeed.title}</a></h4>
+              <p>${infeed.description}</p>
+            </div>
+          `;
+        }
+      });
+
+      html += `
+        <section class="section-card">
+          <div class="section-heading">
+            <span>${currentCategory === 'ALL' ? '最新ニュース一覧' : currentCategory + ' のニュース'}</span>
+          </div>
+          ${listItemsHtml}
+        </section>
+      `;
+
+      main.innerHTML = html;
+    }
+
+    // 記事詳細表示
+    function openArticle(id) {
+      const art = newsData.articles.find(a => a.id === id);
+      if (!art) return;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      const paragraphs = art.content.map(p => `<p>${p}</p>`).join('');
+      document.getElementById('main-content').innerHTML = `
+        <article class="detail-view">
+          <button class="back-btn" onclick="renderArticleList()">← 記事一覧に戻る</button>
+          <div>
+            ${art.badge ? `<span class="badge">${art.badge}</span>` : ''}
+            <span class="cat-label">${art.category}</span>
+          </div>
+          <h1>${art.title}</h1>
+          <div class="meta">${art.publishedAt} 配信 | 執筆：${art.author} | PV：${art.views.toLocaleString()}</div>
+          <div class="detail-img">
+            <img src="${art.image}" onerror="this.src=getFallbackImg('${art.category} DETAIL IMAGE')" alt="${art.title}">
+            <div class="detail-caption">${art.imageCaption}</div>
+          </div>
+          <div class="detail-body">${paragraphs}</div>
+        </article>
+      `;
+    }
+
+    // カテゴリ切り替え
+    document.getElementById('category-nav').addEventListener('click', (e) => {
+      if (e.target.tagName === 'BUTTON') {
+        document.querySelectorAll('#category-nav button').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        currentCategory = e.target.dataset.cat;
+        renderArticleList();
+      }
+    });
+
+    function handleSearch(e) {
+      if (e.key === 'Enter') applyFilter();
+    }
+
+    function applyFilter() {
+      searchQuery = document.getElementById('search-input').value.trim();
+      renderArticleList();
+    }
+
+    function resetHome() {
+      currentCategory = 'ALL';
+      searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.querySelectorAll('#category-nav button').forEach(b => b.classList.remove('active'));
+      document.querySelector('#category-nav button[data-cat="ALL"]').classList.add('active');
+      renderArticleList();
+    }
+
+    init();
+  </script>
+</body>
+</html>
