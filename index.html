@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CHRONICLE DIGITAL | 総合ニュースポータル（サイトミッケ！）</title>
+  <title>CHRONICLE DIGITAL | 総合ニュースポータル</title>
   <style>
     :root {
       --primary: #0f233c;
@@ -20,8 +20,19 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.65;
+      /* ページ全体のカーソルを常に矢印に固定（Iビーム防止） */
+      cursor: default;
+      user-select: none;
     }
-    a { color: inherit; text-decoration: none; }
+    input {
+      user-select: text;
+      cursor: text;
+    }
+    a, button, .clickable {
+      color: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
 
     /* =========================================
        サイトミッケ！ ゲームHUDバー
@@ -45,6 +56,9 @@
       flex-wrap: wrap;
       gap: 10px;
     }
+    .game-hud.minimized .mission-body-wrap {
+      display: none;
+    }
     .game-title-badge {
       background: #f59e0b;
       color: #111827;
@@ -54,6 +68,7 @@
       border-radius: 3px;
       margin-right: 8px;
       letter-spacing: 0.5px;
+      display: inline-block;
     }
     .mission-text {
       font-size: 14px;
@@ -63,8 +78,9 @@
     .mission-status {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       font-size: 13px;
+      flex-wrap: wrap;
     }
     .progress-pill {
       background: #1f2937;
@@ -85,11 +101,17 @@
     }
     .hud-btn:hover { background: #4b5563; }
 
-    /* ターゲット要素（普段は通常のテキストと全く同じ見た目） */
+    /* ターゲット要素（カーソルは完全に矢印のまま・見た目も周囲と同じ） */
     .mikke-target {
-      cursor: text;
+      cursor: default !important;
       border-radius: 2px;
       transition: background 0.2s;
+    }
+    .mikke-emoji-stealth {
+      font-size: 0.88em;
+      display: inline;
+      vertical-align: baseline;
+      letter-spacing: -1px;
     }
     .mikke-target.found {
       background: #fef08a;
@@ -103,7 +125,7 @@
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.7);
+      background: rgba(0,0,0,0.72);
       display: none;
       align-items: center;
       justify-content: center;
@@ -121,8 +143,8 @@
       box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);
       border-top: 6px solid #f59e0b;
     }
-    .modal-card h2 { font-size: 24px; color: #111827; margin-bottom: 8px; }
-    .modal-card p { font-size: 14px; color: #4b5563; margin-bottom: 20px; }
+    .modal-card h2 { font-size: 24px; color: #111827; margin-bottom: 10px; }
+    .modal-card p { font-size: 14px; color: #4b5563; margin-bottom: 20px; line-height: 1.6; }
     .modal-btn {
       background: #f59e0b;
       color: #111827;
@@ -133,6 +155,7 @@
       border-radius: 5px;
       cursor: pointer;
     }
+    .modal-btn:hover { background: #d97706; color: #fff; }
 
     /* =========================================
        ニュースサイト本体スタイル
@@ -212,7 +235,7 @@
     .nav-list li button {
       background: none;
       border: none;
-      padding: 13px 20px;
+      padding: 13px 18px;
       font-size: 14px;
       font-weight: bold;
       color: var(--text);
@@ -248,7 +271,6 @@
       padding: 0 16px;
     }
     .ad-banner-box {
-      background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
       color: #fff;
       border-radius: 4px;
       padding: 14px 20px;
@@ -258,6 +280,7 @@
       gap: 16px;
       position: relative;
       border: 1px solid #cbd5e1;
+      cursor: default;
     }
     .ad-tag {
       position: absolute;
@@ -269,7 +292,7 @@
       border-radius: 2px;
       color: #e2e8f0;
     }
-    .ad-banner-content small { color: #38bdf8; font-weight: bold; display: block; font-size: 11px; }
+    .ad-banner-content small { color: #93c5fd; font-weight: bold; display: block; font-size: 11px; }
     .ad-banner-content strong { font-size: 16px; }
     .ad-cta {
       background: #f59e0b;
@@ -384,9 +407,7 @@
       padding: 14px 16px;
       margin: 12px 0;
       border-radius: 4px;
-    }
-    .infeed-ad.secret-ad-box {
-      cursor: pointer;
+      cursor: default;
     }
     .infeed-ad .pr-badge {
       background: #64748b;
@@ -405,6 +426,7 @@
       padding: 28px;
       border-radius: 4px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      cursor: default;
     }
     .back-btn {
       background: #e5e7eb;
@@ -416,6 +438,7 @@
       cursor: pointer;
       margin-bottom: 16px;
     }
+    .back-btn:hover { background: #d1d5db; }
     .detail-view h1 { font-size: 26px; line-height: 1.4; margin: 10px 0 14px; }
     .detail-img {
       margin: 18px 0;
@@ -430,6 +453,7 @@
       margin-bottom: 20px;
       line-height: 1.9;
       text-align: justify;
+      cursor: default;
     }
 
     /* ページネーション */
@@ -496,10 +520,11 @@
       padding: 14px;
       margin-bottom: 20px;
       position: relative;
+      cursor: default;
     }
     .side-ad-card img {
       width: 100%;
-      height: 160px;
+      height: 150px;
       object-fit: cover;
       border-radius: 3px;
       margin-bottom: 10px;
@@ -520,9 +545,9 @@
 <body>
 
   <!-- サイトミッケ！ お題バー -->
-  <div class="game-hud">
+  <div class="game-hud" id="game-hud">
     <div class="game-hud-inner">
-      <div>
+      <div class="mission-body-wrap">
         <span class="game-title-badge">サイトミッケ！</span>
         <span class="mission-text" id="mission-title">お題を読み込み中...</span>
       </div>
@@ -531,6 +556,7 @@
         <span id="timer-display">00:00</span>
         <button class="hud-btn" onclick="showHint()">ヒント</button>
         <button class="hud-btn" onclick="pickRandomMission()">別のお題</button>
+        <button class="hud-btn" id="toggle-hud-btn" onclick="toggleHud()">お題を隠す</button>
       </div>
     </div>
   </div>
@@ -572,6 +598,8 @@
       <li><button data-cat="経済">経済</button></li>
       <li><button data-cat="テクノロジー">テクノロジー</button></li>
       <li><button data-cat="科学">科学</button></li>
+      <li><button data-cat="スポーツ">スポーツ</button></li>
+      <li><button data-cat="エンタメ">エンタメ</button></li>
       <li><button data-cat="文化・生活">文化・生活</button></li>
     </ul>
   </nav>
@@ -623,9 +651,15 @@
       return art.pages.flat().join('').length;
     }
 
+    // Ctrl+F 対策：ターゲット文字列にゼロ幅スペースを挟む
+    function obfuscateText(str) {
+      return str.split('').join('\u200B');
+    }
+
     async function init() {
       try {
-        const res = await fetch('news.json');
+        const res = await fetch('./news.json');
+        if (!res.ok) throw new Error(`HTTPエラー: ${res.status}`);
         newsData = await res.json();
         renderHeaderAndAds();
         renderRanking();
@@ -634,12 +668,19 @@
         document.getElementById('main-content').innerHTML = `
           <div class="section-card">
             <h3>データの読み込みに失敗しました</h3>
-            <p style="margin-top:8px; font-size:14px;">GitHub Pages またはローカルサーバー経由でアクセスしてください。</p>
+            <p style="margin-top:8px; font-size:14px; color:#c8102e;"><strong>原因:</strong> ${err.message}</p>
+            <p style="margin-top:8px; font-size:13px;">※ローカルファイル（file:///）として直接開いている場合は、VS Code の Live Server または GitHub Pages から開いてください。</p>
           </div>`;
       }
     }
 
-    // ランダムにお題を選出
+    function toggleHud() {
+      const hud = document.getElementById('game-hud');
+      const btn = document.getElementById('toggle-hud-btn');
+      hud.classList.toggle('minimized');
+      btn.textContent = hud.classList.contains('minimized') ? 'お題を表示' : 'お題を隠す';
+    }
+
     function pickRandomMission() {
       const missions = newsData.missions;
       let next = missions[Math.floor(Math.random() * missions.length)];
@@ -658,7 +699,9 @@
       document.getElementById('mission-title').textContent = currentMission.title;
       updateProgressHUD();
 
-      // タイマーリセット
+      // お題切替時に上部バナー広告もランダムに変化させる
+      renderTopBannerAd();
+
       startTime = Date.now();
       clearInterval(timerInterval);
       timerInterval = setInterval(updateTimer, 1000);
@@ -683,13 +726,11 @@
       alert(`【ヒント】\n${currentMission.hint}`);
     }
 
-    // ターゲット発見時のハンドラ
     function foundTarget(targetKey) {
       if (foundSet.has(targetKey)) return;
       foundSet.add(targetKey);
       updateProgressHUD();
 
-      // クリックされた要素をハイライト
       const el = document.querySelector(`[data-target-key="${targetKey}"]`);
       if (el) el.classList.add('found');
 
@@ -711,7 +752,7 @@
 
     // お題に応じて記事本文HTMLに仕掛けを注入する
     function injectMissionIntoParagraphs(articleId, pageIndex, paragraphs) {
-      return paragraphs.map((text, pIdx) => {
+      return paragraphs.map((text) => {
         let html = text;
 
         // 1. 誤字ミッションの注入
@@ -722,11 +763,11 @@
           const isFound = foundSet.has(key) ? 'found' : '';
           html = html.replace(
             currentMission.originalWord,
-            `<span class="mikke-target ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')">${currentMission.typoWord}</span>`
+            `<span class="mikke-target ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')">${obfuscateText(currentMission.typoWord)}</span>`
           );
         }
 
-        // 2. 絵文字ミッションの注入
+        // 2. 絵文字ミッションの注入（文章に自然に溶け込むサイズ・配置）
         if (currentMission && currentMission.type === 'emoji') {
           currentMission.placements.forEach((pl, idx) => {
             if (pl.articleId === articleId && pl.page === pageIndex && html.includes(pl.afterWord)) {
@@ -734,7 +775,7 @@
               const isFound = foundSet.has(key) ? 'found' : '';
               html = html.replace(
                 pl.afterWord,
-                `${pl.afterWord}<span class="mikke-target ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')">${currentMission.emoji}</span>`
+                `${pl.afterWord}<span class="mikke-target mikke-emoji-stealth ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')">${currentMission.emoji}</span>`
               );
             }
           });
@@ -744,29 +785,34 @@
       }).join('');
     }
 
-    function renderHeaderAndAds() {
-      document.getElementById('site-title').textContent = newsData.siteInfo.name;
-      document.getElementById('site-subtitle').textContent = newsData.siteInfo.subName;
-      document.getElementById('footer-copy').textContent = newsData.siteInfo.copyright;
-      document.getElementById('breaking-news').textContent = newsData.breakingNews;
-
-      const topAd = newsData.ads.headerBanner;
+    function renderTopBannerAd() {
+      const banners = newsData.ads.headerBanners;
+      const topAd = banners[Math.floor(Math.random() * banners.length)];
       document.getElementById('top-ad-container').innerHTML = `
-        <a href="${topAd.url}" class="ad-banner-box" onclick="return false;">
+        <div class="ad-banner-box" style="background: ${topAd.bg};">
           <span class="ad-tag">PR / 広告</span>
           <div class="ad-banner-content">
             <small>${topAd.sponsor}</small>
             <strong>${topAd.title}</strong>
           </div>
           <span class="ad-cta">${topAd.cta}</span>
-        </a>
+        </div>
       `;
+    }
 
-      const sideAdsHtml = newsData.ads.sidebar.map(ad => `
+    function renderHeaderAndAds() {
+      document.getElementById('site-title').textContent = newsData.siteInfo.name;
+      document.getElementById('site-subtitle').textContent = newsData.siteInfo.subName;
+      document.getElementById('footer-copy').textContent = newsData.siteInfo.copyright;
+      document.getElementById('breaking-news').textContent = newsData.breakingNews;
+
+      renderTopBannerAd();
+
+      const sideAdsHtml = newsData.ads.sidebar.map((ad, idx) => `
         <div class="side-ad-card">
           <span class="ad-tag" style="background:#94a3b8; color:#fff;">SPONSORED</span>
-          ${ad.image ? `<img src="${ad.image}" onerror="this.src=getFallbackImg('AD BANNER (300x250)')" alt="広告">` : ''}
-          <h4><a href="${ad.url}" onclick="return false;">${ad.title}</a></h4>
+          ${ad.image ? `<img src="${ad.image}" onerror="this.src=getFallbackImg('AD BANNER #${idx + 1}')" alt="広告">` : ''}
+          <h4>${ad.title}</h4>
           <span>提供：${ad.sponsor}</span>
         </div>
       `).join('');
@@ -819,7 +865,7 @@
         `;
       }
 
-      const infeed = newsData.ads.inFeed;
+      const infeeds = newsData.ads.inFeeds;
       let listItemsHtml = '';
       filtered.forEach((art, idx) => {
         const pageCount = art.pages.length;
@@ -840,12 +886,14 @@
             </div>
           </div>
         `;
-        if (idx === 2 || idx === 8) {
+        // 4件ごとに異なるインフィード広告を挿入
+        if ((idx + 1) % 4 === 0) {
+          const ad = infeeds[Math.floor(idx / 4) % infeeds.length];
           listItemsHtml += `
             <div class="infeed-ad">
-              <span class="pr-badge">PR</span><span style="font-size:11px; color:#64748b;">${infeed.sponsor}</span>
-              <h4>${infeed.title}</h4>
-              <p>${infeed.description}</p>
+              <span class="pr-badge">PR</span><span style="font-size:11px; color:#64748b;">${ad.sponsor}</span>
+              <h4>${ad.title}</h4>
+              <p>${ad.description}</p>
             </div>
           `;
         }
@@ -854,7 +902,7 @@
       html += `
         <section class="section-card">
           <div class="section-heading">
-            <span>${currentCategory === 'ALL' ? '最新ニュース一覧' : currentCategory + ' のニュース'}</span>
+            <span>${currentCategory === 'ALL' ? '最新ニュース一覧' : currentCategory + ' のニュース'}（全${filtered.length + (currentCategory === 'ALL' && !searchQuery ? 1 : 0)}件）</span>
           </div>
           ${listItemsHtml}
         </section>
@@ -873,14 +921,14 @@
 
       const paragraphsHtml = injectMissionIntoParagraphs(art.id, safePage, art.pages[safePage]);
 
-      // レア広告ミッションの対象記事なら記事下に広告を出現させる
+      // レア広告ミッションの対象記事なら記事下に広告を出現させる（カーソルは矢印のまま）
       let secretAdHtml = '';
       if (currentMission && currentMission.type === 'secretAd' && currentMission.targetArticleId === art.id) {
         const ad = currentMission.adData;
         const key = 'secret-ad-0';
         const isFound = foundSet.has(key) ? 'found' : '';
         secretAdHtml = `
-          <div class="infeed-ad secret-ad-box mikke-target ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')" style="margin-top:24px;">
+          <div class="infeed-ad mikke-target ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')" style="margin-top:24px;">
             <span class="pr-badge">PR</span><span style="font-size:11px; color:#64748b;">${ad.sponsor}</span>
             <h4>${ad.title}</h4>
             <p>${ad.description}</p>
