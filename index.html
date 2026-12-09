@@ -628,7 +628,7 @@
         <button class="diff-option-btn easy" onclick="startGameWithDifficulty('easy')">
           <div>
             <span class="diff-option-title">かんたん</span>
-            <span class="diff-option-desc">ヒントで「ジャンル名」または「記事の順番」のどちらかを教えてくれます</span>
+            <span class="diff-option-desc">ヒントで「ジャンル名」または「そのジャンルの上から何番目か」のどちらかを教えてくれます</span>
           </div>
           <span>▶</span>
         </button>
@@ -840,14 +840,13 @@
       btn.textContent = hud.classList.contains('minimized') ? 'お題を表示' : 'お題を隠す';
     }
 
-    // 記事の「カテゴリ内の順番」と「全体一覧での順番」を計算
+    // 記事の「該当ジャンル内での順番（上からn番目）」を計算
     function getArticleOrderInfo(articleId) {
       const all = newsData.articles;
-      const globalIndex = all.findIndex(a => a.id === articleId) + 1;
-      const art = all[globalIndex - 1];
+      const art = all.find(a => a.id === articleId);
       const catArticles = all.filter(a => a.category === art.category);
       const catIndex = catArticles.findIndex(a => a.id === articleId) + 1;
-      return { globalIndex, catIndex, category: art.category, title: art.title };
+      return { catIndex, category: art.category, title: art.title };
     }
 
     // 記事タイトルや本文から「ふつう」用の抽象的なテーマ連想ワードを抽出
@@ -874,7 +873,7 @@
 
       if (mission.type === 'typo') {
         const art = articles.find(a => a.id === mission.targetArticleId);
-        // かんたん用ヒントは「カテゴリ名のみ」か「何番目の記事か（カテゴリ伏せ）」のどちらかをランダム固定
+        // かんたん用ヒント：「ジャンル名だけ」か「ジャンルは伏せて上からn番目か」のどちらか一方
         const easyMode = Math.random() < 0.5 ? 'categoryOnly' : 'orderOnly';
         activeTargets.push({
           key: 'typo-0',
@@ -1001,17 +1000,17 @@
       const target = remaining[0];
       const info = getArticleOrderInfo(target.articleId);
 
-      // 【かんたん】：「カテゴリ名だけ教える」か「カテゴリは伏せて何個目の記事か教える」のどちらか一方
+      // 【かんたん】：「ジャンル名だけ教える」か「ジャンル名は伏せて、どこかのジャンルの上からn番目かを教える」
       if (currentDifficulty === 'easy') {
         if (target.easyMode === 'categoryOnly') {
-          alert(`【ヒント（かんたん）】\n探しているターゲットは『${info.category}』カテゴリのどこかの記事に隠れているよ！`);
+          alert(`【ヒント（かんたん）】\n探しているターゲットは『${info.category}』ジャンルのどこかの記事に隠れているよ！`);
         } else {
-          alert(`【ヒント（かんたん）】\nジャンルは内緒だけど…「トップ（全記事一覧）」の上から数えて【 ${info.globalIndex}番目 】の記事に隠れているよ！\n（※各ジャンル別一覧で見た場合は上から ${info.catIndex}番目 の記事です）`);
+          alert(`【ヒント（かんたん）】\nどのジャンルかは秘密だけど…どこかのジャンル別一覧で上から【 ${info.catIndex}番目 】の記事に隠れているよ！`);
         }
         return;
       }
 
-      // 【ふつう】：カテゴリ名や記事番号は教えず、抽象的なテーマ手がかり・ページ情報のみ
+      // 【ふつう】：ジャンル名や記事番号は教えず、抽象的なテーマ手がかり・ページ情報のみ
       if (currentDifficulty === 'normal') {
         const themeClue = getAbstractThemeClue(target.articleObj);
         const pageClue = target.articleObj.pages.length > 1
