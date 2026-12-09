@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CHRONICLE DIGITAL | 総合ニュースポータル</title>
+  <title>CHRONICLE DIGITAL | 総合ニュースポータル（サイトミッケ！）</title>
   <style>
     :root {
       --primary: #0f233c;
@@ -23,7 +23,120 @@
     }
     a { color: inherit; text-decoration: none; }
 
-    /* トップユーティリティバー */
+    /* =========================================
+       サイトミッケ！ ゲームHUDバー
+       ========================================= */
+    .game-hud {
+      background: #111827;
+      color: #f9fafb;
+      border-bottom: 3px solid #f59e0b;
+      position: sticky;
+      top: 0;
+      z-index: 999;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .game-hud-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .game-title-badge {
+      background: #f59e0b;
+      color: #111827;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 3px;
+      margin-right: 8px;
+      letter-spacing: 0.5px;
+    }
+    .mission-text {
+      font-size: 14px;
+      font-weight: bold;
+      color: #fde68a;
+    }
+    .mission-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .progress-pill {
+      background: #1f2937;
+      border: 1px solid #4b5563;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: bold;
+      color: #34d399;
+    }
+    .hud-btn {
+      background: #374151;
+      color: #fff;
+      border: 1px solid #4b5563;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .hud-btn:hover { background: #4b5563; }
+
+    /* ターゲット要素（普段は通常のテキストと全く同じ見た目） */
+    .mikke-target {
+      cursor: text;
+      border-radius: 2px;
+      transition: background 0.2s;
+    }
+    .mikke-target.found {
+      background: #fef08a;
+      color: #b91c1c;
+      font-weight: bold;
+      padding: 0 4px;
+      border: 2px solid #ef4444;
+    }
+
+    /* クリアモーダル */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 16px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-card {
+      background: #fff;
+      max-width: 460px;
+      width: 100%;
+      border-radius: 8px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);
+      border-top: 6px solid #f59e0b;
+    }
+    .modal-card h2 { font-size: 24px; color: #111827; margin-bottom: 8px; }
+    .modal-card p { font-size: 14px; color: #4b5563; margin-bottom: 20px; }
+    .modal-btn {
+      background: #f59e0b;
+      color: #111827;
+      border: none;
+      padding: 10px 22px;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    /* =========================================
+       ニュースサイト本体スタイル
+       ========================================= */
     .utility-bar {
       background: #091524;
       color: #cbd5e1;
@@ -39,8 +152,6 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-
-    /* ヘッダー */
     header {
       background: var(--primary);
       color: #fff;
@@ -64,7 +175,6 @@
     }
     .brand p { font-size: 12px; color: #94a3b8; }
 
-    /* 検索ボックス */
     .search-box {
       display: flex;
       background: #fff;
@@ -87,13 +197,9 @@
       cursor: pointer;
     }
 
-    /* ナビゲーション */
     nav {
       background: #fff;
       border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 100;
       box-shadow: 0 2px 4px rgba(0,0,0,0.03);
     }
     .nav-list {
@@ -120,7 +226,6 @@
       border-bottom-color: var(--accent);
     }
 
-    /* 速報ティッカー */
     .breaking-bar {
       max-width: 1180px;
       margin: 16px auto 0;
@@ -137,7 +242,6 @@
       border-radius: 2px;
     }
 
-    /* ヘッダー直下広告バナー */
     .top-ad-wrap {
       max-width: 1180px;
       margin: 16px auto 0;
@@ -177,7 +281,6 @@
       white-space: nowrap;
     }
 
-    /* メイン2カラムレイアウト */
     .container {
       max-width: 1180px;
       margin: 20px auto 40px;
@@ -190,7 +293,6 @@
       .container { grid-template-columns: 1fr; }
     }
 
-    /* トップ記事カード */
     .hero-article {
       background: var(--card-bg);
       border-radius: 4px;
@@ -198,21 +300,15 @@
       box-shadow: 0 1px 3px rgba(0,0,0,0.08);
       margin-bottom: 24px;
       cursor: pointer;
-      transition: transform 0.15s;
     }
     .hero-article:hover h2 { color: var(--accent); }
     .hero-img-wrap {
       width: 100%;
       height: 340px;
       background: #cbd5e1;
-      position: relative;
       overflow: hidden;
     }
-    .hero-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .hero-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
     .hero-body { padding: 20px 24px; }
     .badge {
       display: inline-block;
@@ -234,27 +330,11 @@
       border-radius: 2px;
       margin-left: 6px;
     }
-    .cat-label {
-      font-size: 12px;
-      font-weight: bold;
-      color: var(--primary);
-    }
-    .hero-body h2 {
-      font-size: 24px;
-      line-height: 1.35;
-      margin: 8px 0 10px;
-    }
-    .hero-body p {
-      font-size: 14px;
-      color: #4b5563;
-      margin-bottom: 12px;
-    }
-    .meta {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .cat-label { font-size: 12px; font-weight: bold; color: var(--primary); }
+    .hero-body h2 { font-size: 24px; line-height: 1.35; margin: 8px 0 10px; }
+    .hero-body p { font-size: 14px; color: #4b5563; margin-bottom: 12px; }
+    .meta { font-size: 12px; color: var(--muted); }
 
-    /* ニュース一覧リスト */
     .section-card {
       background: var(--card-bg);
       border-radius: 4px;
@@ -268,9 +348,6 @@
       border-left: 4px solid var(--primary);
       padding-left: 10px;
       margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
     }
     .article-row {
       display: flex;
@@ -290,11 +367,7 @@
       flex-shrink: 0;
     }
     .thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .article-row-info h3 {
-      font-size: 16px;
-      line-height: 1.4;
-      margin: 4px 0 6px;
-    }
+    .article-row-info h3 { font-size: 16px; line-height: 1.4; margin: 4px 0 6px; }
     .article-row-summary {
       font-size: 13px;
       color: #4b5563;
@@ -305,14 +378,15 @@
       overflow: hidden;
     }
 
-    /* インフィード広告 */
     .infeed-ad {
       background: #f8fafc;
       border: 1px dashed #94a3b8;
       padding: 14px 16px;
       margin: 12px 0;
       border-radius: 4px;
-      position: relative;
+    }
+    .infeed-ad.secret-ad-box {
+      cursor: pointer;
     }
     .infeed-ad .pr-badge {
       background: #64748b;
@@ -325,7 +399,7 @@
     .infeed-ad h4 { font-size: 15px; color: #0f172a; margin: 4px 0; }
     .infeed-ad p { font-size: 13px; color: #475569; }
 
-    /* 記事詳細ビュー */
+    /* 記事詳細 */
     .detail-view {
       background: var(--card-bg);
       padding: 28px;
@@ -342,7 +416,6 @@
       cursor: pointer;
       margin-bottom: 16px;
     }
-    .back-btn:hover { background: #d1d5db; }
     .detail-view h1 { font-size: 26px; line-height: 1.4; margin: 10px 0 14px; }
     .detail-img {
       margin: 18px 0;
@@ -359,7 +432,7 @@
       text-align: justify;
     }
 
-    /* 記事内ページネーション */
+    /* ページネーション */
     .article-pagination {
       margin-top: 32px;
       padding-top: 20px;
@@ -369,17 +442,8 @@
       align-items: center;
       gap: 12px;
     }
-    .page-indicator {
-      font-size: 13px;
-      color: var(--muted);
-      font-weight: bold;
-    }
-    .page-buttons {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
+    .page-indicator { font-size: 13px; color: var(--muted); font-weight: bold; }
+    .page-buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
     .page-btn {
       background: #fff;
       border: 1px solid #cbd5e1;
@@ -389,21 +453,9 @@
       font-size: 14px;
       font-weight: bold;
       cursor: pointer;
-      transition: all 0.15s;
     }
-    .page-btn:hover:not(:disabled) {
-      background: #f1f5f9;
-      border-color: var(--primary);
-    }
-    .page-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-    .page-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
+    .page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
     /* サイドバー */
     .ranking-list { list-style: none; counter-reset: rank; }
@@ -437,7 +489,6 @@
     .ranking-list li:nth-child(2)::before { background: #64748b; }
     .ranking-list li:nth-child(3)::before { background: #b45309; }
 
-    /* サイドバー広告枠 */
     .side-ad-card {
       background: #fff;
       border: 1px solid #cbd5e1;
@@ -457,7 +508,6 @@
     .side-ad-card h4 { font-size: 14px; margin-bottom: 6px; }
     .side-ad-card span { font-size: 11px; color: var(--muted); }
 
-    /* フッター */
     footer {
       background: var(--primary);
       color: #94a3b8;
@@ -468,6 +518,31 @@
   </style>
 </head>
 <body>
+
+  <!-- サイトミッケ！ お題バー -->
+  <div class="game-hud">
+    <div class="game-hud-inner">
+      <div>
+        <span class="game-title-badge">サイトミッケ！</span>
+        <span class="mission-text" id="mission-title">お題を読み込み中...</span>
+      </div>
+      <div class="mission-status">
+        <span class="progress-pill" id="mission-progress">発見: 0 / 1</span>
+        <span id="timer-display">00:00</span>
+        <button class="hud-btn" onclick="showHint()">ヒント</button>
+        <button class="hud-btn" onclick="pickRandomMission()">別のお題</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- クリアモーダル -->
+  <div class="modal-overlay" id="clear-modal">
+    <div class="modal-card">
+      <h2>🎉 ミッションクリア！</h2>
+      <p id="clear-message">すべての違和感を発見しました！</p>
+      <button class="modal-btn" onclick="nextMissionFromModal()">次のランダムなお題へ挑戦！</button>
+    </div>
+  </div>
 
   <div class="utility-bar">
     <div class="utility-inner">
@@ -505,28 +580,23 @@
     <div class="breaking-inner" id="breaking-news">読み込み中...</div>
   </div>
 
-  <!-- 上部バナー広告 -->
   <div class="top-ad-wrap" id="top-ad-container"></div>
 
   <div class="container">
-    <!-- メインコンテンツ領域 -->
     <main id="main-content"></main>
 
-    <!-- サイドバー領域 -->
     <aside>
       <div class="section-card">
         <div class="section-heading">アクセスランキング TOP10</div>
         <ol class="ranking-list" id="ranking-list"></ol>
       </div>
-
-      <!-- サイドバー広告 -->
       <div id="sidebar-ads"></div>
     </aside>
   </div>
 
   <footer>
     <p id="footer-copy">© 2026 Chronicle Digital Media Inc.</p>
-    <p style="margin-top:6px; font-size:11px;">※当サイトに掲載されている記事・企業名・広告はすべてUIデザイン・開発用のフィクションです。</p>
+    <p style="margin-top:6px; font-size:11px;">※このニュースサイトはブラウザゲーム『サイトミッケ！』用の架空コンテンツです。</p>
   </footer>
 
   <script>
@@ -534,7 +604,13 @@
     let currentCategory = 'ALL';
     let searchQuery = '';
 
-    // 画像読み込み失敗時のフォールバックSVG生成
+    // ゲーム状態管理
+    let currentMission = null;
+    let foundSet = new Set();
+    let totalTargets = 1;
+    let startTime = Date.now();
+    let timerInterval = null;
+
     function getFallbackImg(label) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
         <rect width="800" height="450" fill="#cbd5e1"/>
@@ -543,26 +619,129 @@
       return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
     }
 
-    // 記事の総文字数を計算
     function getTotalCharCount(art) {
       return art.pages.flat().join('').length;
     }
 
-    // JSONデータ取得
     async function init() {
       try {
         const res = await fetch('news.json');
         newsData = await res.json();
         renderHeaderAndAds();
         renderRanking();
-        renderArticleList();
+        pickRandomMission();
       } catch (err) {
         document.getElementById('main-content').innerHTML = `
           <div class="section-card">
             <h3>データの読み込みに失敗しました</h3>
-            <p style="margin-top:8px; font-size:14px;">ローカルファイル（file://）として直接開いている場合、ブラウザのセキュリティ制限により <code>news.json</code> が読み込めません。GitHub Pages にアップロードするか、ローカルサーバー（VS Code Live Server など）経由で開いてください。</p>
+            <p style="margin-top:8px; font-size:14px;">GitHub Pages またはローカルサーバー経由でアクセスしてください。</p>
           </div>`;
       }
+    }
+
+    // ランダムにお題を選出
+    function pickRandomMission() {
+      const missions = newsData.missions;
+      let next = missions[Math.floor(Math.random() * missions.length)];
+      if (missions.length > 1 && currentMission && next.id === currentMission.id) {
+        next = missions[(missions.indexOf(next) + 1) % missions.length];
+      }
+      currentMission = next;
+      foundSet.clear();
+
+      if (currentMission.type === 'emoji') {
+        totalTargets = currentMission.placements.length;
+      } else {
+        totalTargets = 1;
+      }
+
+      document.getElementById('mission-title').textContent = currentMission.title;
+      updateProgressHUD();
+
+      // タイマーリセット
+      startTime = Date.now();
+      clearInterval(timerInterval);
+      timerInterval = setInterval(updateTimer, 1000);
+      updateTimer();
+
+      resetHome();
+    }
+
+    function updateTimer() {
+      const sec = Math.floor((Date.now() - startTime) / 1000);
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+    }
+
+    function updateProgressHUD() {
+      document.getElementById('mission-progress').textContent = `発見: ${foundSet.size} / ${totalTargets}`;
+    }
+
+    function showHint() {
+      if (!currentMission) return;
+      alert(`【ヒント】\n${currentMission.hint}`);
+    }
+
+    // ターゲット発見時のハンドラ
+    function foundTarget(targetKey) {
+      if (foundSet.has(targetKey)) return;
+      foundSet.add(targetKey);
+      updateProgressHUD();
+
+      // クリックされた要素をハイライト
+      const el = document.querySelector(`[data-target-key="${targetKey}"]`);
+      if (el) el.classList.add('found');
+
+      if (foundSet.size >= totalTargets) {
+        clearInterval(timerInterval);
+        const timeText = document.getElementById('timer-display').textContent;
+        setTimeout(() => {
+          document.getElementById('clear-message').textContent =
+            `クリアタイム：${timeText} で「${currentMission.title}」を達成しました！`;
+          document.getElementById('clear-modal').classList.add('show');
+        }, 300);
+      }
+    }
+
+    function nextMissionFromModal() {
+      document.getElementById('clear-modal').classList.remove('show');
+      pickRandomMission();
+    }
+
+    // お題に応じて記事本文HTMLに仕掛けを注入する
+    function injectMissionIntoParagraphs(articleId, pageIndex, paragraphs) {
+      return paragraphs.map((text, pIdx) => {
+        let html = text;
+
+        // 1. 誤字ミッションの注入
+        if (currentMission && currentMission.type === 'typo' &&
+            currentMission.targetArticleId === articleId &&
+            currentMission.targetPage === pageIndex) {
+          const key = 'typo-0';
+          const isFound = foundSet.has(key) ? 'found' : '';
+          html = html.replace(
+            currentMission.originalWord,
+            `<span class="mikke-target ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')">${currentMission.typoWord}</span>`
+          );
+        }
+
+        // 2. 絵文字ミッションの注入
+        if (currentMission && currentMission.type === 'emoji') {
+          currentMission.placements.forEach((pl, idx) => {
+            if (pl.articleId === articleId && pl.page === pageIndex && html.includes(pl.afterWord)) {
+              const key = `emoji-${idx}`;
+              const isFound = foundSet.has(key) ? 'found' : '';
+              html = html.replace(
+                pl.afterWord,
+                `${pl.afterWord}<span class="mikke-target ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')">${currentMission.emoji}</span>`
+              );
+            }
+          });
+        }
+
+        return `<p>${html}</p>`;
+      }).join('');
     }
 
     function renderHeaderAndAds() {
@@ -571,10 +750,9 @@
       document.getElementById('footer-copy').textContent = newsData.siteInfo.copyright;
       document.getElementById('breaking-news').textContent = newsData.breakingNews;
 
-      // 上部広告
       const topAd = newsData.ads.headerBanner;
       document.getElementById('top-ad-container').innerHTML = `
-        <a href="${topAd.url}" class="ad-banner-box" onclick="alert('【広告モック】${topAd.sponsor} のリンクがクリックされました'); return false;">
+        <a href="${topAd.url}" class="ad-banner-box" onclick="return false;">
           <span class="ad-tag">PR / 広告</span>
           <div class="ad-banner-content">
             <small>${topAd.sponsor}</small>
@@ -584,12 +762,11 @@
         </a>
       `;
 
-      // サイドバー広告
       const sideAdsHtml = newsData.ads.sidebar.map(ad => `
         <div class="side-ad-card">
           <span class="ad-tag" style="background:#94a3b8; color:#fff;">SPONSORED</span>
           ${ad.image ? `<img src="${ad.image}" onerror="this.src=getFallbackImg('AD BANNER (300x250)')" alt="広告">` : ''}
-          <h4><a href="${ad.url}" onclick="alert('【広告モック】${ad.sponsor}'); return false;">${ad.title}</a></h4>
+          <h4><a href="${ad.url}" onclick="return false;">${ad.title}</a></h4>
           <span>提供：${ad.sponsor}</span>
         </div>
       `).join('');
@@ -619,7 +796,6 @@
 
       let html = '';
 
-      // トップ記事（ALL表示かつ検索なしの場合のみ大きく表示）
       if (currentCategory === 'ALL' && !searchQuery) {
         const topArt = filtered.find(a => a.isTop) || filtered[0];
         filtered = filtered.filter(a => a.id !== topArt.id);
@@ -643,7 +819,6 @@
         `;
       }
 
-      // 記事一覧 + インフィード広告
       const infeed = newsData.ads.inFeed;
       let listItemsHtml = '';
       filtered.forEach((art, idx) => {
@@ -665,12 +840,11 @@
             </div>
           </div>
         `;
-        // 3件目と9件目の後ろにインフィード広告を挿入
         if (idx === 2 || idx === 8) {
           listItemsHtml += `
             <div class="infeed-ad">
               <span class="pr-badge">PR</span><span style="font-size:11px; color:#64748b;">${infeed.sponsor}</span>
-              <h4><a href="${infeed.url}" onclick="alert('【インフィード広告】${infeed.sponsor}'); return false;">${infeed.title}</a></h4>
+              <h4>${infeed.title}</h4>
               <p>${infeed.description}</p>
             </div>
           `;
@@ -680,7 +854,7 @@
       html += `
         <section class="section-card">
           <div class="section-heading">
-            <span>${currentCategory === 'ALL' ? '最新ニュース一覧' : currentCategory + ' のニュース'}（全${filtered.length + (currentCategory === 'ALL' && !searchQuery ? 1 : 0)}件）</span>
+            <span>${currentCategory === 'ALL' ? '最新ニュース一覧' : currentCategory + ' のニュース'}</span>
           </div>
           ${listItemsHtml}
         </section>
@@ -689,7 +863,6 @@
       main.innerHTML = html;
     }
 
-    // 記事詳細表示（pageIndex: 0始まり）
     function openArticle(id, pageIndex = 0) {
       const art = newsData.articles.find(a => a.id === id);
       if (!art) return;
@@ -698,9 +871,23 @@
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
-      const paragraphs = art.pages[safePage].map(p => `<p>${p}</p>`).join('');
+      const paragraphsHtml = injectMissionIntoParagraphs(art.id, safePage, art.pages[safePage]);
 
-      // 2ページ以上ある場合のみページネーションUIを生成
+      // レア広告ミッションの対象記事なら記事下に広告を出現させる
+      let secretAdHtml = '';
+      if (currentMission && currentMission.type === 'secretAd' && currentMission.targetArticleId === art.id) {
+        const ad = currentMission.adData;
+        const key = 'secret-ad-0';
+        const isFound = foundSet.has(key) ? 'found' : '';
+        secretAdHtml = `
+          <div class="infeed-ad secret-ad-box mikke-target ${isFound}" data-target-key="${key}" onclick="foundTarget('${key}')" style="margin-top:24px;">
+            <span class="pr-badge">PR</span><span style="font-size:11px; color:#64748b;">${ad.sponsor}</span>
+            <h4>${ad.title}</h4>
+            <p>${ad.description}</p>
+          </div>
+        `;
+      }
+
       let paginationHtml = '';
       if (totalPages > 1) {
         let numBtns = '';
@@ -735,13 +922,13 @@
               <div class="detail-caption">${art.imageCaption}</div>
             </div>
           ` : '<div style="margin-top:20px;"></div>'}
-          <div class="detail-body">${paragraphs}</div>
+          <div class="detail-body">${paragraphsHtml}</div>
+          ${secretAdHtml}
           ${paginationHtml}
         </article>
       `;
     }
 
-    // カテゴリ切り替え
     document.getElementById('category-nav').addEventListener('click', (e) => {
       if (e.target.tagName === 'BUTTON') {
         document.querySelectorAll('#category-nav button').forEach(b => b.classList.remove('active'));
