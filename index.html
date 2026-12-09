@@ -750,12 +750,91 @@
     let startTime = Date.now();
     let timerInterval = null;
 
+    // 見つからなかった画像パスのキャッシュ（同じ画像を何度も404チェックしないため）
+    const resolvedImageCache = new Map();
+
     function getFallbackImg(label) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
         <rect width="800" height="450" fill="#cbd5e1"/>
         <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#475569">${label}</text>
       </svg>`;
       return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    // 複数の拡張子・大文字小文字・二重拡張子を順番に試す画像エラーハンドラ
+    function handleSmartImgError(imgEl) {
+      const originalPath = imgEl.dataset.origSrc;
+      const fallbackLabel = imgEl.dataset.fallbackLabel || 'NEWS IMAGE';
+
+      if (!originalPath) {
+        imgEl.onerror = null;
+        imgEl.src = getFallbackImg(fallbackLabel);
+        return;
+      }
+
+      // すでに発見済みのパスがあればそれを使う
+      if (resolvedImageCache.has(originalPath)) {
+        const cached = resolvedImageCache.get(originalPath);
+        if (cached) {
+          imgEl.onerror = null;
+          imgEl.src = cached;
+          return;
+        }
+      }
+
+      // ベース名（例: "assets/top-quantum"）を抽出
+      const basePath = originalPath.replace(/\.[^/.]+$/, '');
+      const candidates = [
+        `${basePath}.jpg`,
+        `${basePath}.jpeg`,
+        `${basePath}.png`,
+        `${basePath}.webp`,
+        `${basePath}.gif`,
+        `${basePath}.ping`,
+        `${basePath}.jfif`,
+        `${basePath}.bmp`,
+        `${basePath}.svg`,
+        `${basePath}.avif`,
+        `${basePath}.JPG`,
+        `${basePath}.JPEG`,
+        `${basePath}.PNG`,
+        `${basePath}.WEBP`,
+        `${basePath}.GIF`,
+        `${basePath}.PING`,
+        // 拡張子二重付き対策
+        `${originalPath}.jpg`,
+        `${originalPath}.png`,
+        `${originalPath}.jpeg`,
+        `${originalPath}.webp`
+      ].filter((path, idx, arr) => path !== originalPath && arr.indexOf(path) === idx);
+
+      let attempt = parseInt(imgEl.dataset.attempt || '0', 10);
+
+      if (attempt < candidates.length) {
+        const nextSrc = candidates[attempt];
+        imgEl.dataset.attempt = String(attempt + 1);
+        imgEl.onload = () => {
+          resolvedImageCache.set(originalPath, nextSrc);
+        };
+        imgEl.src = nextSrc;
+      } else {
+        // すべての候補が見つからなければダミーSVGを表示
+        resolvedImageCache.set(originalPath, null);
+        imgEl.onerror = null;
+        imgEl.onload = null;
+        imgEl.src = getFallbackImg(fallbackLabel);
+      }
+    }
+
+    // スマート画像タグ生成ヘルパー
+    function renderSmartImg(src, fallbackLabel, altText) {
+      const cached = resolvedImageCache.get(src);
+      const initialSrc = cached ? cached : src;
+      const onerrorAttr = cached === null
+        ? `this.onerror=null;this.src=getFallbackImg('${fallbackLabel.replace(/'/g, "\\'")}')`
+        : `handleSmartImgError(this)`;
+
+      return `<img src="${initialSrc}" data-orig-src="${src}" data-fallback-label="${fallbackLabel}" onerror="${onerrorAttr}" alt="${altText}">`;
     }
 
     function getTotalCharCount(art) {
@@ -840,7 +919,6 @@
       btn.textContent = hud.classList.contains('minimized') ? 'お題を表示' : 'お題を隠す';
     }
 
-    // 記事の「該当ジャンル内での順番（上からn番目）」を計算
     function getArticleOrderInfo(articleId) {
       const all = newsData.articles;
       const art = all.find(a => a.id === articleId);
@@ -849,7 +927,6 @@
       return { catIndex, category: art.category, title: art.title };
     }
 
-    // 記事タイトルや本文から「ふつう」用の抽象的なテーマ連想ワードを抽出
     function getAbstractThemeClue(art) {
       const text = art.title + art.summary;
       const themes = [
@@ -873,7 +950,6 @@
 
       if (mission.type === 'typo') {
         const art = articles.find(a => a.id === mission.targetArticleId);
-        // かんたん用ヒント：「ジャンル名だけ」か「ジャンルは伏せて上からn番目か」のどちらか一方
         const easyMode = Math.random() < 0.5 ? 'categoryOnly' : 'orderOnly';
         activeTargets.push({
           key: 'typo-0',
@@ -986,7 +1062,6 @@
       document.getElementById('mission-progress').textContent = `発見: ${foundSet.size} / ${activeTargets.length}`;
     }
 
-    // 難易度に応じたヒント表示
     function showHint() {
       if (currentDifficulty === 'hard') return;
       if (!currentMission || activeTargets.length === 0) return;
@@ -1000,7 +1075,6 @@
       const target = remaining[0];
       const info = getArticleOrderInfo(target.articleId);
 
-      // 【かんたん】：「ジャンル名だけ教える」か「ジャンル名は伏せて、どこかのジャンルの上からn番目かを教える」
       if (currentDifficulty === 'easy') {
         if (target.easyMode === 'categoryOnly') {
           alert(`【ヒント（かんたん）】\n探しているターゲットは『${info.category}』ジャンルのどこかの記事に隠れているよ！`);
@@ -1010,7 +1084,6 @@
         return;
       }
 
-      // 【ふつう】：ジャンル名や記事番号は教えず、抽象的なテーマ手がかり・ページ情報のみ
       if (currentDifficulty === 'normal') {
         const themeClue = getAbstractThemeClue(target.articleObj);
         const pageClue = target.articleObj.pages.length > 1
@@ -1102,7 +1175,7 @@
       const sideAdsHtml = picked.map((ad, idx) => `
         <div class="side-ad-card">
           <span class="ad-tag" style="background:#94a3b8; color:#fff;">SPONSORED</span>
-          ${ad.image ? `<img src="${ad.image}" onerror="this.src=getFallbackImg('AD SPONSOR #${idx + 1}')" alt="広告">` : ''}
+          ${ad.image ? renderSmartImg(ad.image, `AD SPONSOR #${idx + 1}`, '広告') : ''}
           <h4>${ad.title}</h4>
           <span>提供：${ad.sponsor}</span>
         </div>
@@ -1150,7 +1223,7 @@
         html += `
           <article class="hero-article" onclick="openArticle('${topArt.id}', 0)">
             <div class="hero-img-wrap">
-              <img src="${topArt.image}" onerror="this.src=getFallbackImg('${topArt.category} / TOP PHOTO')" alt="${topArt.title}">
+              ${renderSmartImg(topArt.image, `${topArt.category} / TOP PHOTO`, topArt.title)}
             </div>
             <div class="hero-body">
               <div>
@@ -1173,7 +1246,7 @@
         listItemsHtml += `
           <div class="article-row" onclick="openArticle('${art.id}', 0)">
             <div class="thumb">
-              <img src="${art.image}" onerror="this.src=getFallbackImg('${art.category}')" alt="${art.title}">
+              ${renderSmartImg(art.image, art.category, art.title)}
             </div>
             <div class="article-row-info">
               <div>
@@ -1274,7 +1347,7 @@
           <div class="meta">${art.publishedAt} 配信 | 執筆：${art.author} | PV：${art.views.toLocaleString()} | 総文字数：${getTotalCharCount(art)}字</div>
           ${safePage === 0 ? `
             <div class="detail-img">
-              <img src="${art.image}" onerror="this.src=getFallbackImg('${art.category} DETAIL IMAGE')" alt="${art.title}">
+              ${renderSmartImg(art.image, `${art.category} DETAIL IMAGE`, art.title)}
               <div class="detail-caption">${art.imageCaption}</div>
             </div>
           ` : '<div style="margin-top:20px;"></div>'}
